@@ -27,18 +27,24 @@ jobs:
       - name: 赋予 gradlew 执行权限
         run: chmod +x ./gradlew
 
-      # 把仓库 Secrets 里的 base64 keystore 还原成真实的 .jks 文件，
-      # 并生成 build.gradle.kts 会读取的 keystore.properties（该文件本身不会被提交到 git）
       - name: 还原签名文件
-        if: ${{ secrets.RELEASE_STORE_BASE64 != '' }}
+        env:
+          RELEASE_STORE_BASE64: ${{ secrets.RELEASE_STORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.RELEASE_STORE_BASE64 }}" | base64 -d > app/release.jks
-          cat > keystore.properties << EOF
+          if [ -n "$RELEASE_STORE_BASE64" ]; then
+            echo "$RELEASE_STORE_BASE64" | base64 -d > app/release.jks
+            cat > keystore.properties << EOF
           RELEASE_STORE_FILE=release.jks
-          RELEASE_STORE_PASSWORD=${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS=${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD
+          RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS
+          RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD
           EOF
+          else
+            echo "未配置签名 Secrets，跳过 release 签名文件生成"
+          fi
 
       - name: 编译 Debug APK
         run: ./gradlew assembleDebug --stacktrace
