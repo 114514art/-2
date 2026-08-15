@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">数字健康</string>
+    <string name="grant_permission">开启使用情况访问权限</string>
+    <string name="permission_hint">需要授权后才能读取应用使用时长，点击下方按钮前往设置</string>
+    <string name="today_total">今日总使用时长</string>
+    <string name="accessibility_service_description">开启后，「数字健康」可以在共享开启期间，根据设置的应用黑名单和每日时长上限，把被限制的应用切回桌面。仅在本机主动开启局域网共享（有常驻通知）时生效，关闭共享即失效。</string>
+    <string name="btn_grant_accessibility">开启限制功能所需的无障碍权限</string>
+    <string name="btn_ignore_battery_optimization">加入电池优化白名单（避免限制功能被系统杀后台）</string>
+</resources>

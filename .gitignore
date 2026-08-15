@@ -1,0 +1,14 @@
+.gradle/
+build/
+.idea/
+local.properties
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 签名相关文件绝对不能提交到 git，尤其是公开仓库！
+keystore.properties
+*.jks
+*.keystore
