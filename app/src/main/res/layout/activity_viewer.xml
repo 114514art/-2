@@ -76,15 +76,6 @@
         android:textColor="#888888"
         android:layout_marginBottom="10dp" />
 
-    <EditText
-        android:id="@+id/etPairingPin"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="对方主界面显示的配对 PIN（必填，否则无法修改规则）"
-        android:inputType="number"
-        android:autofillHints=""
-        android:layout_marginBottom="8dp" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

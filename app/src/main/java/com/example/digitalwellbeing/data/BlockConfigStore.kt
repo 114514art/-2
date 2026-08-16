@@ -21,23 +21,6 @@ object BlockConfigStore {
     private const val KEY_BLOCKED_PACKAGES = "blocked_packages"
     private const val KEY_DAILY_LIMIT_MINUTES = "daily_limit_minutes"
     private const val KEY_UPDATED_AT = "updated_at"
-    private const val KEY_PAIRING_PIN = "pairing_pin"
-
-    /** 获取配对 PIN，首次调用自动生成一个随机 4 位数。只有携带正确 PIN 的请求才能修改规则 */
-    fun getPairingPin(context: Context): String {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val existing = prefs.getString(KEY_PAIRING_PIN, null)
-        if (existing != null) return existing
-        return regeneratePin(context)
-    }
-
-    /** 重新生成一个新的 PIN，旧 PIN 立即失效 */
-    fun regeneratePin(context: Context): String {
-        val newPin = (1000 + (0..8999).random()).toString()
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putString(KEY_PAIRING_PIN, newPin).apply()
-        return newPin
-    }
 
     data class BlockConfig(
         val blockedPackages: Set<String>,

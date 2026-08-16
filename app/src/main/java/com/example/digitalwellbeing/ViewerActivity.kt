@@ -59,11 +59,11 @@ class ViewerActivity : AppCompatActivity() {
             val limitText = binding.etDailyLimitMinutes.text.toString().trim()
             currentDailyLimitMinutes = limitText.toIntOrNull() ?: 0
             lifecycleScope.launch {
-                val (ok, error) = postBlockConfig(host)
+                val ok = postBlockConfig(host)
                 binding.tvBlockConfigStatus.text = if (ok) {
                     if (currentDailyLimitMinutes > 0) "已更新：每日上限 $currentDailyLimitMinutes 分钟" else "已更新：不限制每日总时长"
                 } else {
-                    "更新失败：${error ?: "请确认对方已开启共享且在同一 WiFi"}"
+                    "更新失败：请确认对方已开启共享且在同一 WiFi"
                 }
             }
         }
@@ -82,7 +82,7 @@ class ViewerActivity : AppCompatActivity() {
         renderItems() // 先本地即时刷新按钮状态，体验更跟手
 
         lifecycleScope.launch {
-            val (ok, error) = postBlockConfig(host)
+            val ok = postBlockConfig(host)
             if (ok) {
                 val label = currentUsageItems.find { it.packageName == packageName }?.appLabel ?: packageName
                 binding.tvBlockConfigStatus.text = if (willBlock) "已限制：$label" else "已取消限制：$label"
@@ -90,17 +90,15 @@ class ViewerActivity : AppCompatActivity() {
                 // 下发失败，回滚本地状态
                 if (willBlock) currentBlockedPackages.remove(packageName) else currentBlockedPackages.add(packageName)
                 renderItems()
-                binding.tvBlockConfigStatus.text = "操作失败：${error ?: "请确认对方已开启共享且在同一 WiFi"}"
+                binding.tvBlockConfigStatus.text = "操作失败：请确认对方已开启共享且在同一 WiFi"
             }
         }
     }
 
-    /** 把当前 currentBlockedPackages + currentDailyLimitMinutes 整体 POST 给对方设备，必须带上 PIN */
-    private suspend fun postBlockConfig(hostAndPort: String): Pair<Boolean, String?> = withContext(Dispatchers.IO) {
+    /** 把当前 currentBlockedPackages + currentDailyLimitMinutes 整体 POST 给对方设备 */
+    private suspend fun postBlockConfig(hostAndPort: String): Boolean = withContext(Dispatchers.IO) {
         try {
-            val pin = binding.etPairingPin.text.toString().trim()
             val body = JSONObject().apply {
-                put("pin", pin)
                 put("blockedPackages", JSONArray(currentBlockedPackages.toList()))
                 put("dailyLimitMinutes", currentDailyLimitMinutes)
             }
@@ -114,19 +112,9 @@ class ViewerActivity : AppCompatActivity() {
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
 
-            if (connection.responseCode == 200) {
-                true to null
-            } else {
-                val errorText = connection.errorStream?.bufferedReader()?.use { it.readText() }
-                val message = try {
-                    JSONObject(errorText ?: "{}").optString("error", "请求被拒绝")
-                } catch (e: Exception) {
-                    "请求被拒绝（错误码 ${connection.responseCode}）"
-                }
-                false to message
-            }
+            connection.responseCode == 200
         } catch (e: Exception) {
-            false to (e.message ?: "网络错误")
+            false
         }
     }
 

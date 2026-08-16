@@ -112,24 +112,7 @@
             android:text="应用限制：未设置"
             android:textSize="13sp"
             android:textColor="#888888"
-            android:layout_marginBottom="4dp" />
-
-        <TextView
-            android:id="@+id/tvPairingPin"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="配对 PIN：----"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:textColor="@color/purple_500"
             android:layout_marginBottom="10dp" />
-
-        <Button
-            android:id="@+id/btnRegeneratePin"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="重新生成 PIN（旧 PIN 立即失效）" />
 
         <Button
             android:id="@+id/btnGrantAccessibility"

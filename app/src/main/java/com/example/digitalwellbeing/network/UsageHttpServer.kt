@@ -50,10 +50,11 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
 
     /**
      * 家长端下发新的限制配置。请求体格式：
-     * { "pin": "1234", "blockedPackages": ["com.tencent.mm"], "dailyLimitMinutes": 120 }
+     * { "blockedPackages": ["com.tencent.mm", "com.tencent.tmgp.sgame"], "dailyLimitMinutes": 120 }
      *
-     * 必须携带正确的配对 PIN 才会生效，PIN 显示在被控设备的主界面上，
-     * 防止同一局域网下的其他设备也能随意调用这个接口。
+     * 注意：这个接口本身不做身份校验（和 /usage 一样，安全边界是"同一局域网 +
+     * 对方主动开启共享"），如果要在真实产品里用，建议后续加一个配对时生成的
+     * 简单口令做校验，避免同一 WiFi 下的其他设备也能调用。
      */
     private fun handleBlockConfigUpdate(session: IHTTPSession): Response {
         return try {
@@ -61,17 +62,6 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
             session.parseBody(files)
             val body = files["postData"] ?: "{}"
             val json = JSONObject(body)
-
-            val pin = json.optString("pin", "")
-            if (pin.isEmpty() || pin != BlockConfigStore.getPairingPin(context)) {
-                val result = JSONObject()
-                result.put("ok", false)
-                result.put("error", "PIN 不正确，未授权修改")
-                return newFixedLengthResponse(
-                    Response.Status.FORBIDDEN, "application/json; charset=utf-8", result.toString()
-                )
-            }
-
             val (packages, limit) = BlockConfigStore.fromJson(json)
             BlockConfigStore.write(context, packages, limit)
 

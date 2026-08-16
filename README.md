@@ -56,28 +56,3 @@ app/src/main/java/com/example/digitalwellbeing/
 - 还没有做单个应用的使用限制/提醒功能
 
 告诉我你接下来想加什么功能（比如按周查看、设置每日限额提醒、桌面小组件等），我再继续完善。
-
-## Windows 桌面控制端（新增）
-
-`desktop-controller/` 目录下是一个跑在 Windows 10 上的桌面程序（C# WPF），跟手机端用同一套局域网 HTTP 接口对接：
-
-- 查询对方手机今日各应用使用时长（含图标）
-- 设置/取消限制某个应用（点击列表里"限制"按钮）
-- 设置每日总使用时长上限
-- **修改规则必须输入对方手机主界面显示的配对 PIN**，PIN 不对会被手机端拒绝
-
-### 编译方式
-
-跟安卓 apk 一样，用 GitHub Actions 云端编译，本地不需要装 Visual Studio / .NET SDK：
-
-1. 把代码推送到 GitHub 仓库（`desktop-controller/` 目录和新增的 `.github/workflows/build-desktop.yml` 一起传上去）
-2. 进 Actions 标签页，会看到一个新的 **"Build Windows Controller"** 工作流自动跑起来
-3. 跑完后 Artifacts 里下载 **DigitalWellbeingController-windows**，解压得到 `DigitalWellbeingController.exe`
-4. 这是自带 .NET 运行时打包的单文件 exe，直接双击运行即可，电脑不需要单独装 .NET
-
-### 使用方式
-
-1. 手机端照常打开共享（可以看到局域网地址和配对 PIN）
-2. Windows 电脑跟手机连同一个 WiFi，打开 exe
-3. 输入手机的 `IP:端口`（比如 `192.168.1.5:8848`）和配对 PIN，点"连接查询"
-4. 列表里点某个应用的"限制"按钮即可禁用，或者在下方设置每日总时长上限点"更新"
