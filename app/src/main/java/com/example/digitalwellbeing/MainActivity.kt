@@ -64,6 +64,11 @@ class MainActivity : AppCompatActivity() {
             requestIgnoreBatteryOptimizations()
         }
 
+        binding.btnRegeneratePin.setOnClickListener {
+            BlockConfigStore.regeneratePin(this)
+            updateBlockStatusUi()
+        }
+
         scheduleHourlyWorker()
         updateShareStatusUi()
     }
@@ -108,6 +113,7 @@ class MainActivity : AppCompatActivity() {
             parts.add("暂无限制设置")
         }
         binding.tvBlockStatus.text = "应用限制：" + parts.joinToString("　")
+        binding.tvPairingPin.text = "配对 PIN：${BlockConfigStore.getPairingPin(this)}（对方需要这个才能修改限制规则）"
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
