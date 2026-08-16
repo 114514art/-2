@@ -1,0 +1,31 @@
+name: Build Windows Controller
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "desktop-controller/**"
+      - ".github/workflows/build-desktop.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 配置 .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 发布单文件 exe（自带运行时，win-x64）
+        run: dotnet publish desktop-controller/DigitalWellbeingController/DigitalWellbeingController.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish-output
+
+      - name: 上传 exe 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: DigitalWellbeingController-windows
+          path: publish-output/DigitalWellbeingController.exe
