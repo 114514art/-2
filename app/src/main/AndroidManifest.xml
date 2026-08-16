@@ -51,10 +51,22 @@
             android:exported="false"
             android:label="查看对方手机" />
 
-        <!-- 共享服务：只有用户主动开启才会运行，会持续显示通知 -->
+        <!--
+            共享服务：只有用户主动开启才会运行，会持续显示通知。
+
+            android:stopWithTask="false" —— Android 默认行为是：用户在最近任务列表里
+            把 App 划掉时，系统会顺带停掉这个 App 关联的 Service（哪怕是前台服务）。
+            声明这个属性后，划掉最近任务不会再直接停掉这个共享服务，配合 START_STICKY，
+            即使进程被系统回收也会自动重启。
+            注意：这个只解决"Android 标准行为"层面的问题；像 MIUI/EMUI 这类国产 ROM
+            自带的更激进的"一键清理/后台管控"策略，仍然需要用户在系统设置里把本应用加入
+            自启动、电池白名单、锁定后台等（我们已经在 App 内引导过），代码层面无法绕过
+            厂商定制的清理策略。
+        -->
         <service
             android:name=".network.ShareForegroundService"
             android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="dataSync" />
 
         <!--
