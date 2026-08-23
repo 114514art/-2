@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.digitalwellbeing.data.ShareVisibleTimeStore
 import com.example.digitalwellbeing.data.ViewerConnectionStore
 import com.example.digitalwellbeing.databinding.ActivityViewerBinding
 import com.example.digitalwellbeing.network.UsageHttpServer
@@ -244,9 +245,22 @@ class ViewerActivity : AppCompatActivity() {
                 if (excludedCount > 0) {
                     binding.tvPrivacyExcludedNotice.visibility = android.view.View.VISIBLE
                     binding.tvPrivacyExcludedNotice.text =
-                        "none"
+                        "对方设置了隐私排除，今天有 $excludedCount 个应用被排除在统计之外"
                 } else {
                     binding.tvPrivacyExcludedNotice.visibility = android.view.View.GONE
+                }
+
+                // 对方设置的"可见时间段"：段外的使用不会出现在数据里，这个限制本身必须让查看方知道
+                val timeWindowEnabled = json.optBoolean("visibleTimeWindowEnabled", false)
+                if (timeWindowEnabled) {
+                    val startMinute = json.optInt("visibleStartMinute", 0)
+                    val endMinute = json.optInt("visibleEndMinute", 24 * 60)
+                    binding.tvVisibleTimeNotice.visibility = android.view.View.VISIBLE
+                    binding.tvVisibleTimeNotice.text =
+                        "对方设置了可见时间段：${ShareVisibleTimeStore.formatMinute(startMinute)} - " +
+                            "${ShareVisibleTimeStore.formatMinute(endMinute)}，其余时间的使用情况不会显示"
+                } else {
+                    binding.tvVisibleTimeNotice.visibility = android.view.View.GONE
                 }
 
                 // 拉一下对方现有的限制配置，让按钮状态和输入框跟对方实际情况保持一致

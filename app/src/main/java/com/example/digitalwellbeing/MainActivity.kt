@@ -18,6 +18,7 @@ import androidx.work.WorkManager
 import android.content.Intent
 import com.example.digitalwellbeing.data.AccessTokenStore
 import com.example.digitalwellbeing.data.BlockConfigStore
+import com.example.digitalwellbeing.data.ShareVisibleTimeStore
 import com.example.digitalwellbeing.databinding.ActivityMainBinding
 import com.example.digitalwellbeing.network.ShareForegroundService
 import com.example.digitalwellbeing.network.UsageHttpServer
@@ -74,9 +75,14 @@ class MainActivity : AppCompatActivity() {
             showSetPasswordDialog()
         }
 
+        binding.btnSetVisibleTime.setOnClickListener {
+            showVisibleTimeDialog()
+        }
+
         scheduleHourlyWorker()
         updateShareStatusUi()
         updateAccessPasswordUi()
+        updateVisibleTimeUi()
     }
 
     override fun onResume() {
@@ -94,6 +100,7 @@ class MainActivity : AppCompatActivity() {
         updateBlockStatusUi()
         updateBatteryOptimizationUi()
         updateAccessPasswordUi()
+        updateVisibleTimeUi()
     }
 
     /** 展示当前家长下发的限制配置，以及无障碍服务是否已开启，方便孩子这边核对 */
@@ -203,6 +210,85 @@ class MainActivity : AppCompatActivity() {
             "访问密码：未设置（开启共享前必须先设置，否则任何人都能访问）"
         }
         binding.btnSetAccessPassword.text = if (hasToken) "修改访问密码" else "设置访问密码"
+    }
+
+    /**
+     * 设置"对方可见的时间段"。
+     *
+     * 开启后，查看方只能看到落在这个时间段内产生的使用数据，段外的使用（哪怕已经
+     * 发生）也不会被对方看到。这个设置本身对查看方是透明的——对方能看到"设置了
+     * 几点到几点"，不会做成对方以为看到的是全天数据、实际却被悄悄裁剪的版本。
+     */
+    private fun showVisibleTimeDialog() {
+        val current = ShareVisibleTimeStore.read(this)
+        var startMinute = current.startMinuteOfDay
+        var endMinute = current.endMinuteOfDay
+
+        val checkBox = android.widget.CheckBox(this).apply {
+            text = "开启可见时间段限制"
+            isChecked = current.enabled
+        }
+        val btnStart = android.widget.Button(this).apply {
+            text = "开始时间：${ShareVisibleTimeStore.formatMinute(startMinute)}"
+        }
+        val btnEnd = android.widget.Button(this).apply {
+            text = "结束时间：${ShareVisibleTimeStore.formatMinute(endMinute)}"
+        }
+        btnStart.setOnClickListener {
+            android.app.TimePickerDialog(
+                this,
+                { _, hour, minute ->
+                    startMinute = hour * 60 + minute
+                    btnStart.text = "开始时间：${ShareVisibleTimeStore.formatMinute(startMinute)}"
+                },
+                startMinute / 60, startMinute % 60, true
+            ).show()
+        }
+        btnEnd.setOnClickListener {
+            android.app.TimePickerDialog(
+                this,
+                { _, hour, minute ->
+                    endMinute = hour * 60 + minute
+                    btnEnd.text = "结束时间：${ShareVisibleTimeStore.formatMinute(endMinute)}"
+                },
+                endMinute / 60, endMinute % 60, true
+            ).show()
+        }
+
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            val padding = (16 * resources.displayMetrics.density).toInt()
+            setPadding(padding, padding, padding, 0)
+            addView(checkBox)
+            addView(btnStart)
+            addView(btnEnd)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("设置对方可见的时间段")
+            .setMessage("开启后，查看方只能看到这个时间段内的使用数据；这个设置本身对查看方可见，不会做成偷偷裁剪数据的版本。")
+            .setView(container)
+            .setPositiveButton("保存") { _, _ ->
+                if (checkBox.isChecked && endMinute <= startMinute) {
+                    binding.tvVisibleTimeStatus.text = "结束时间必须晚于开始时间，未保存"
+                    return@setPositiveButton
+                }
+                ShareVisibleTimeStore.write(this, checkBox.isChecked, startMinute, endMinute)
+                updateVisibleTimeUi()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun updateVisibleTimeUi() {
+        val window = ShareVisibleTimeStore.read(this)
+        binding.tvVisibleTimeStatus.text = if (window.enabled) {
+            "对方可见时间段：${ShareVisibleTimeStore.formatMinute(window.startMinuteOfDay)} - " +
+                "${ShareVisibleTimeStore.formatMinute(window.endMinuteOfDay)}（其余时间不可见）"
+        } else {
+            "对方可见时间段：全天（未限制）"
+        }
+        binding.btnSetVisibleTime.text = if (window.enabled) "修改可见时间段" else "设置可见时间段"
     }
 
     /** 开启局域网共享：启动前台服务 + 常驻通知，明确告知用户正在共享 */

@@ -145,7 +145,18 @@
         android:textColor="#B36B00"
         android:visibility="gone"
         android:paddingBottom="10dp"
-        tools:text="对方设置了隐私排除，以下 1 个应用今天用过但未计入统计：某App"
+        tools:text="对方设置了隐私排除，今天有 1 个应用被排除在统计之外"
+        tools:visibility="visible" />
+
+    <TextView
+        android:id="@+id/tvVisibleTimeNotice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:textColor="#B36B00"
+        android:visibility="gone"
+        android:paddingBottom="10dp"
+        tools:text="对方设置了可见时间段：08:00 - 22:00，其余时间的使用情况不会显示"
         tools:visibility="visible" />
 
     <androidx.recyclerview.widget.RecyclerView

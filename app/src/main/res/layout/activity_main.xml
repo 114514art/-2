@@ -93,6 +93,22 @@
             android:layout_marginBottom="10dp"
             android:text="设置访问密码" />
 
+        <TextView
+            android:id="@+id/tvVisibleTimeStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="对方可见时间段：全天（未限制）"
+            android:textSize="13sp"
+            android:textColor="#888888"
+            android:layout_marginBottom="10dp" />
+
+        <Button
+            android:id="@+id/btnSetVisibleTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:text="设置可见时间段" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
