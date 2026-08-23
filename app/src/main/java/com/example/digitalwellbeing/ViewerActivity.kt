@@ -244,7 +244,7 @@ class ViewerActivity : AppCompatActivity() {
                 if (excludedCount > 0) {
                     binding.tvPrivacyExcludedNotice.visibility = android.view.View.VISIBLE
                     binding.tvPrivacyExcludedNotice.text =
-                        "对方设置了隐私排除，今天有 $excludedCount 个项目不可查看"
+                        "none"
                 } else {
                     binding.tvPrivacyExcludedNotice.visibility = android.view.View.GONE
                 }

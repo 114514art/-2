@@ -61,7 +61,7 @@
         android:textSize="12sp"
         android:textAllCaps="false"
         android:visibility="gone"
-        tools:text="隐私排除"
+        tools:text="none"
         tools:visibility="visible" />
 
 </LinearLayout>

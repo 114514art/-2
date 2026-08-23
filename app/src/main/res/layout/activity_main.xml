@@ -104,7 +104,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
-                android:text="开启共享给对方查看" />
+                android:text="开启共享" />
 
             <Button
                 android:id="@+id/btnViewOthers"
