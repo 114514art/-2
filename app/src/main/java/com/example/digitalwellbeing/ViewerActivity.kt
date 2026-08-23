@@ -44,7 +44,10 @@ class ViewerActivity : AppCompatActivity() {
         binding = ActivityViewerBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        adapter = AppUsageAdapter(emptyList()) { packageName -> onToggleBlockClicked(packageName) }
+        adapter = AppUsageAdapter(
+            emptyList(),
+            onToggleBlock = { packageName -> onToggleBlockClicked(packageName) }
+        )
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
 
