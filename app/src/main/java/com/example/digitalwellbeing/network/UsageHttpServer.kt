@@ -119,8 +119,7 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
         var total = 0L
 
         usageMap.entries
-            .filterKeys { it !in excludedPackages } // 隐私排除名单里的 App，具体时长不上报
-            .entries
+            .filter { it.key !in excludedPackages } // 隐私排除名单里的 App，具体时长不上报
             .sortedByDescending { it.value }
             .forEach { (pkg, millis) ->
                 val appJson = JSONObject()
