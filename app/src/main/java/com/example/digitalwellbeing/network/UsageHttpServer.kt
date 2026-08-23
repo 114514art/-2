@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.util.Base64
 import com.example.digitalwellbeing.UsageStatsHelper
+import com.example.digitalwellbeing.data.AccessTokenStore
 import com.example.digitalwellbeing.data.BlockConfigStore
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
@@ -14,19 +15,31 @@ import java.io.ByteArrayOutputStream
 import java.util.Calendar
 
 /**
- * 局域网内提供"今日应用使用数据"查询接口的轻量 HTTP 服务。
+ * 提供"今日应用使用数据"查询接口的轻量 HTTP 服务。
  * 只在用户手动开启共享时启动，关闭共享或退出 App 即停止。
  *
- * 访问方式：http://<本机局域网IP>:<PORT>/usage
+ * 访问方式：http://<主机>:<PORT>/usage
+ *
+ * 安全说明：这个服务如果只在局域网内使用，"同一 WiFi"本身构成一层天然的访问限制；
+ * 但如果通过路由器端口映射暴露到公网，任何人拿到公网 IP:端口都能直接访问，
+ * 所以这里额外加了一层访问密码校验（见 checkAuth），密码由用户在 App 内自己设置
+ * （AccessTokenStore），每个请求都需要携带 Header：X-Auth-Token。
+ * 没设置过密码时，服务直接拒绝所有请求，不允许"裸奔"。
  */
 class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : NanoHTTPD(port) {
 
     companion object {
         const val DEFAULT_PORT = 8848
+        const val AUTH_HEADER = "x-auth-token" // NanoHTTPD 的 header key 统一是小写
         private const val ICON_SIZE = 96 // 传输用的图标边长（像素），控制体积
     }
 
     override fun serve(session: IHTTPSession): Response {
+        if (!checkAuth(session)) {
+            return newFixedLengthResponse(
+                Response.Status.UNAUTHORIZED, "text/plain; charset=utf-8", "密码错误或未设置访问密码"
+            )
+        }
         return when (session.uri) {
             "/usage" -> serveUsageJson()
             "/block-config" -> when (session.method) {
@@ -42,6 +55,12 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
         }
     }
 
+    /** 校验请求头里的 X-Auth-Token 是否匹配本机设置的访问密码 */
+    private fun checkAuth(session: IHTTPSession): Boolean {
+        val token = session.headers[AUTH_HEADER]
+        return AccessTokenStore.verify(context, token)
+    }
+
     /** 查看方（家长端）读取当前限制配置，用于展示"目前已设置了哪些限制" */
     private fun serveBlockConfigJson(): Response {
         val config = BlockConfigStore.read(context)
@@ -52,9 +71,7 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
      * 家长端下发新的限制配置。请求体格式：
      * { "blockedPackages": ["com.tencent.mm", "com.tencent.tmgp.sgame"], "dailyLimitMinutes": 120 }
      *
-     * 注意：这个接口本身不做身份校验（和 /usage 一样，安全边界是"同一局域网 +
-     * 对方主动开启共享"），如果要在真实产品里用，建议后续加一个配对时生成的
-     * 简单口令做校验，避免同一 WiFi 下的其他设备也能调用。
+     * 身份校验统一在 serve() 里的 checkAuth 完成，走到这里说明密码已经验证通过。
      */
     private fun handleBlockConfigUpdate(session: IHTTPSession): Response {
         return try {
@@ -97,10 +114,13 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
         }
 
         val usageMap = UsageStatsHelper.queryUsageMillis(context, startOfDay, now)
+        val excludedPackages = com.example.digitalwellbeing.data.PrivacyExcludeStore.read(context)
         val appsArray = JSONArray()
         var total = 0L
 
         usageMap.entries
+            .filterKeys { it !in excludedPackages } // 隐私排除名单里的 App，具体时长不上报
+            .entries
             .sortedByDescending { it.value }
             .forEach { (pkg, millis) ->
                 val appJson = JSONObject()
@@ -121,6 +141,19 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
         json.put("apps", appsArray)
         json.put("totalMillis", total)
         json.put("deviceTime", now)
+
+        // 透明公开："哪些 App 被排除了"必须让查看方看得到，只是具体用了多久不透出。
+        // 名字也一起带上，方便查看方识别是哪个 App，而不是只看到一串包名。
+        val excludedArray = JSONArray()
+        excludedPackages
+            .filter { it in usageMap } // 只公开今天真的用过、被排除掉的，没用过的不用列出来
+            .forEach { pkg ->
+                val item = JSONObject()
+                item.put("packageName", pkg)
+                item.put("appLabel", UsageStatsHelper.getAppLabel(context, pkg))
+                excludedArray.put(item)
+            }
+        json.put("privacyExcludedApps", excludedArray)
 
         return jsonResponse(json)
     }

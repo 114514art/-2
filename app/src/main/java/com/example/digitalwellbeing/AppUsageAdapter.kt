@@ -10,10 +10,14 @@ import java.util.concurrent.TimeUnit
 /**
  * @param onToggleBlock 点击"限制/取消限制"按钮时的回调，传 null 表示不显示该按钮
  *        （比如 MainActivity 展示本机自己的使用情况时，就不需要这个按钮）。
+ * @param onTogglePrivacyExclude 点击"隐私排除"按钮时的回调，只在 MainActivity（本机自己管理
+ *        自己的排除名单）用得到，传 null 表示不显示该按钮（比如 ViewerActivity 展示对方数据时，
+ *        排除名单只能由数据拥有者本人设置，查看方没有这个按钮）。
  */
 class AppUsageAdapter(
     private var items: List<UsageDisplayItem>,
-    private val onToggleBlock: ((packageName: String) -> Unit)? = null
+    private val onToggleBlock: ((packageName: String) -> Unit)? = null,
+    private val onTogglePrivacyExclude: ((packageName: String) -> Unit)? = null
 ) : RecyclerView.Adapter<AppUsageAdapter.ViewHolder>() {
 
     inner class ViewHolder(val binding: ItemAppUsageBinding) : RecyclerView.ViewHolder(binding.root)
@@ -47,6 +51,21 @@ class AppUsageAdapter(
                 btn.setTextColor(ContextCompat.getColor(btn.context, R.color.block_inactive))
             }
             btn.setOnClickListener { onToggleBlock.invoke(item.packageName) }
+        }
+
+        val excludeBtn = holder.binding.btnTogglePrivacyExclude
+        if (onTogglePrivacyExclude == null) {
+            excludeBtn.visibility = android.view.View.GONE
+        } else {
+            excludeBtn.visibility = android.view.View.VISIBLE
+            if (item.isPrivacyExcluded) {
+                excludeBtn.text = "已排除"
+                excludeBtn.setTextColor(ContextCompat.getColor(excludeBtn.context, R.color.block_active))
+            } else {
+                excludeBtn.text = "隐私排除"
+                excludeBtn.setTextColor(ContextCompat.getColor(excludeBtn.context, R.color.block_inactive))
+            }
+            excludeBtn.setOnClickListener { onTogglePrivacyExclude.invoke(item.packageName) }
         }
     }
 

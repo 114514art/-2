@@ -7,6 +7,8 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.text.TextUtils
 import android.net.Uri
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -14,6 +16,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import android.content.Intent
+import com.example.digitalwellbeing.data.AccessTokenStore
 import com.example.digitalwellbeing.data.BlockConfigStore
 import com.example.digitalwellbeing.databinding.ActivityMainBinding
 import com.example.digitalwellbeing.network.ShareForegroundService
@@ -40,7 +43,10 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        adapter = AppUsageAdapter(emptyList())
+        adapter = AppUsageAdapter(
+            emptyList(),
+            onTogglePrivacyExclude = { packageName -> togglePrivacyExclude(packageName) }
+        )
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
 
@@ -64,8 +70,13 @@ class MainActivity : AppCompatActivity() {
             requestIgnoreBatteryOptimizations()
         }
 
+        binding.btnSetAccessPassword.setOnClickListener {
+            showSetPasswordDialog()
+        }
+
         scheduleHourlyWorker()
         updateShareStatusUi()
+        updateAccessPasswordUi()
     }
 
     override fun onResume() {
@@ -82,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         updateShareStatusUi()
         updateBlockStatusUi()
         updateBatteryOptimizationUi()
+        updateAccessPasswordUi()
     }
 
     /** 展示当前家长下发的限制配置，以及无障碍服务是否已开启，方便孩子这边核对 */
@@ -155,8 +167,51 @@ class MainActivity : AppCompatActivity() {
         binding.btnIgnoreBatteryOptimization.isEnabled = !ignoring
     }
 
+    /**
+     * 设置 / 修改共享访问密码。
+     *
+     * 这个密码用于校验局域网/公网访问共享接口的请求，必须先设置才允许开启共享——
+     * 强制这个顺序是为了避免用户忘记设置密码就把接口暴露出去。
+     */
+    private fun showSetPasswordDialog() {
+        val input = EditText(this).apply {
+            hint = "设置一个访问密码"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        AlertDialog.Builder(this)
+            .setTitle(if (AccessTokenStore.hasToken(this)) "修改访问密码" else "设置访问密码")
+            .setMessage("查看方连接时需要输入这个密码，尤其是通过公网访问时，请务必设置一个不容易被猜到的密码。")
+            .setView(input)
+            .setPositiveButton("保存") { _, _ ->
+                val value = input.text.toString().trim()
+                if (value.length < 6) {
+                    binding.tvAccessPasswordStatus.text = "密码至少 6 位，未保存"
+                    return@setPositiveButton
+                }
+                AccessTokenStore.setToken(this, value)
+                updateAccessPasswordUi()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun updateAccessPasswordUi() {
+        val hasToken = AccessTokenStore.hasToken(this)
+        binding.tvAccessPasswordStatus.text = if (hasToken) {
+            "访问密码：已设置"
+        } else {
+            "访问密码：未设置（开启共享前必须先设置，否则任何人都能访问）"
+        }
+        binding.btnSetAccessPassword.text = if (hasToken) "修改访问密码" else "设置访问密码"
+    }
+
     /** 开启局域网共享：启动前台服务 + 常驻通知，明确告知用户正在共享 */
     private fun startSharing() {
+        if (!AccessTokenStore.hasToken(this)) {
+            binding.tvShareStatus.text = "请先设置访问密码，再开启共享"
+            showSetPasswordDialog()
+            return
+        }
         ShareForegroundService.start(this)
         isSharing = true
         updateShareStatusUi()
@@ -191,6 +246,18 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    /**
+     * 切换某个 App 是否在"隐私排除名单"里。
+     * 名单里的 App，具体使用时长不会出现在共享数据中；
+     * 但共享数据里会原样带上"排除了哪些 App"，对方始终能看到，不做成藏起来的版本。
+     */
+    private fun togglePrivacyExclude(packageName: String) {
+        val current = com.example.digitalwellbeing.data.PrivacyExcludeStore.read(this).toMutableSet()
+        if (packageName in current) current.remove(packageName) else current.add(packageName)
+        com.example.digitalwellbeing.data.PrivacyExcludeStore.write(this, current)
+        loadTodayUsage()
+    }
+
     /** 直接从系统 API 读取"今天"的实时使用数据并展示（不依赖 Worker 是否已跑过） */
     private fun loadTodayUsage() {
         lifecycleScope.launch {
@@ -204,6 +271,7 @@ class MainActivity : AppCompatActivity() {
                 val now = System.currentTimeMillis()
 
                 val usageMap = UsageStatsHelper.queryUsageMillis(this@MainActivity, startOfDay, now)
+                val excludedPackages = com.example.digitalwellbeing.data.PrivacyExcludeStore.read(this@MainActivity)
                 val list = usageMap.entries
                     .sortedByDescending { it.value }
                     .map { (pkg, millis) ->
@@ -211,7 +279,8 @@ class MainActivity : AppCompatActivity() {
                             packageName = pkg,
                             appLabel = UsageStatsHelper.getAppLabel(this@MainActivity, pkg),
                             usageMillis = millis,
-                            iconDrawable = UsageStatsHelper.getAppIcon(this@MainActivity, pkg)
+                            iconDrawable = UsageStatsHelper.getAppIcon(this@MainActivity, pkg),
+                            isPrivacyExcluded = pkg in excludedPackages
                         )
                     }
                 val total = usageMap.values.sum()

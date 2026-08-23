@@ -49,4 +49,19 @@
         tools:text="限制"
         tools:visibility="visible" />
 
+    <Button
+        android:id="@+id/btnTogglePrivacyExclude"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="4dp"
+        android:textSize="12sp"
+        android:textAllCaps="false"
+        android:visibility="gone"
+        tools:text="隐私排除"
+        tools:visibility="visible" />
+
 </LinearLayout>

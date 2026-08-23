@@ -14,5 +14,6 @@ data class UsageDisplayItem(
     val usageMillis: Long,
     val iconDrawable: Drawable? = null,
     val iconBitmap: Bitmap? = null,
-    val isBlocked: Boolean = false
+    val isBlocked: Boolean = false,
+    val isPrivacyExcluded: Boolean = false
 )

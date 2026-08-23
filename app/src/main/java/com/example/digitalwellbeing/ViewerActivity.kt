@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.digitalwellbeing.databinding.ActivityViewerBinding
+import com.example.digitalwellbeing.network.UsageHttpServer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,6 +33,11 @@ class ViewerActivity : AppCompatActivity() {
     private val currentBlockedPackages: MutableSet<String> = mutableSetOf()
     private var currentDailyLimitMinutes: Int = 0
 
+    /** 每次发起 HTTP 请求前，统一把用户输入的访问密码带上 */
+    private fun HttpURLConnection.applyAuthHeader() {
+        setRequestProperty(UsageHttpServer.AUTH_HEADER, binding.etAccessPassword.text.toString())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityViewerBinding.inflate(layoutInflater)
@@ -44,7 +50,11 @@ class ViewerActivity : AppCompatActivity() {
         binding.btnFetch.setOnClickListener {
             val input = binding.etIpAddress.text.toString().trim()
             if (input.isEmpty()) {
-                binding.tvStatus.text = "请输入对方的局域网地址"
+                binding.tvStatus.text = "请输入对方的地址"
+                return@setOnClickListener
+            }
+            if (binding.etAccessPassword.text.toString().isEmpty()) {
+                binding.tvStatus.text = "请输入对方设置的访问密码"
                 return@setOnClickListener
             }
             fetchUsage(input)
@@ -63,7 +73,7 @@ class ViewerActivity : AppCompatActivity() {
                 binding.tvBlockConfigStatus.text = if (ok) {
                     if (currentDailyLimitMinutes > 0) "已更新：每日上限 $currentDailyLimitMinutes 分钟" else "已更新：不限制每日总时长"
                 } else {
-                    "更新失败：请确认对方已开启共享且在同一 WiFi"
+                    "更新失败：请确认地址、密码正确，且对方已开启共享"
                 }
             }
         }
@@ -90,7 +100,7 @@ class ViewerActivity : AppCompatActivity() {
                 // 下发失败，回滚本地状态
                 if (willBlock) currentBlockedPackages.remove(packageName) else currentBlockedPackages.add(packageName)
                 renderItems()
-                binding.tvBlockConfigStatus.text = "操作失败：请确认对方已开启共享且在同一 WiFi"
+                binding.tvBlockConfigStatus.text = "操作失败：请确认地址、密码正确，且对方已开启共享"
             }
         }
     }
@@ -110,6 +120,7 @@ class ViewerActivity : AppCompatActivity() {
             connection.requestMethod = "POST"
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.applyAuthHeader()
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
 
             connection.responseCode == 200
@@ -126,6 +137,7 @@ class ViewerActivity : AppCompatActivity() {
             connection.connectTimeout = 5000
             connection.readTimeout = 5000
             connection.requestMethod = "GET"
+            connection.applyAuthHeader()
 
             if (connection.responseCode != 200) return@withContext
 
@@ -159,8 +171,12 @@ class ViewerActivity : AppCompatActivity() {
                     connection.connectTimeout = 5000
                     connection.readTimeout = 5000
                     connection.requestMethod = "GET"
+                    connection.applyAuthHeader()
 
                     val responseCode = connection.responseCode
+                    if (responseCode == 401) {
+                        return@withContext Result.failure<JSONObject>(Exception("访问密码错误"))
+                    }
                     if (responseCode != 200) {
                         return@withContext Result.failure<JSONObject>(
                             Exception("对方设备返回错误码 $responseCode")
@@ -217,6 +233,19 @@ class ViewerActivity : AppCompatActivity() {
                 val minutes = TimeUnit.MILLISECONDS.toMinutes(totalMillis) % 60
                 binding.tvTotalUsage.text = if (hours > 0) "${hours}小时${minutes}分钟" else "${minutes}分钟"
 
+                // 对方设置的"隐私排除名单"：具体时长看不到，但哪些 App 被排除必须让这边知道
+                val excludedArray = json.optJSONArray("privacyExcludedApps")
+                if (excludedArray != null && excludedArray.length() > 0) {
+                    val names = (0 until excludedArray.length()).map {
+                        excludedArray.getJSONObject(it).optString("appLabel")
+                    }
+                    binding.tvPrivacyExcludedNotice.visibility = android.view.View.VISIBLE
+                    binding.tvPrivacyExcludedNotice.text =
+                        "对方设置了隐私排除，以下 ${names.size} 个应用今天用过但未计入统计：${names.joinToString("、")}"
+                } else {
+                    binding.tvPrivacyExcludedNotice.visibility = android.view.View.GONE
+                }
+
                 // 拉一下对方现有的限制配置，让按钮状态和输入框跟对方实际情况保持一致
                 fetchBlockConfig(hostAndPort)
                 binding.etDailyLimitMinutes.setText(
@@ -224,7 +253,7 @@ class ViewerActivity : AppCompatActivity() {
                 )
                 renderItems()
             }.onFailure { e ->
-                binding.tvStatus.text = "查询失败：请确认双方在同一 WiFi，且对方已开启共享（${e.message}）"
+                binding.tvStatus.text = "查询失败：请确认地址、密码正确，且对方已开启共享（${e.message}）"
                 binding.tvTotalUsage.text = "—"
                 currentUsageItems = emptyList()
                 renderItems()

@@ -77,6 +77,22 @@
             android:textColor="#888888"
             android:layout_marginBottom="10dp" />
 
+        <TextView
+            android:id="@+id/tvAccessPasswordStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="访问密码：未设置"
+            android:textSize="13sp"
+            android:textColor="#888888"
+            android:layout_marginBottom="10dp" />
+
+        <Button
+            android:id="@+id/btnSetAccessPassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:text="设置访问密码" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
