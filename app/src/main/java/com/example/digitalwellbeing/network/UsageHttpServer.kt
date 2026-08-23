@@ -141,18 +141,9 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
         json.put("totalMillis", total)
         json.put("deviceTime", now)
 
-        // 透明公开："哪些 App 被排除了"必须让查看方看得到，只是具体用了多久不透出。
-        // 名字也一起带上，方便查看方识别是哪个 App，而不是只看到一串包名。
-        val excludedArray = JSONArray()
-        excludedPackages
-            .filter { it in usageMap } // 只公开今天真的用过、被排除掉的，没用过的不用列出来
-            .forEach { pkg ->
-                val item = JSONObject()
-                item.put("packageName", pkg)
-                item.put("appLabel", UsageStatsHelper.getAppLabel(context, pkg))
-                excludedArray.put(item)
-            }
-        json.put("privacyExcludedApps", excludedArray)
+        // 透明公开：\"今天有几个 App 被排除了\"必须让查看方看得到，但具体是哪几个不再透出。
+        val excludedCount = excludedPackages.count { it in usageMap }
+        json.put("privacyExcludedCount", excludedCount)
 
         return jsonResponse(json)
     }

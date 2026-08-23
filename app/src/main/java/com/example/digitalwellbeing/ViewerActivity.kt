@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.digitalwellbeing.data.ViewerConnectionStore
 import com.example.digitalwellbeing.databinding.ActivityViewerBinding
 import com.example.digitalwellbeing.network.UsageHttpServer
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,10 @@ class ViewerActivity : AppCompatActivity() {
         adapter = AppUsageAdapter(emptyList()) { packageName -> onToggleBlockClicked(packageName) }
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
+
+        // 自动填充上次记住的地址和密码，减少每次手动输入
+        binding.etIpAddress.setText(ViewerConnectionStore.getHost(this))
+        binding.etAccessPassword.setText(ViewerConnectionStore.getPassword(this))
 
         binding.btnFetch.setOnClickListener {
             val input = binding.etIpAddress.text.toString().trim()
@@ -198,6 +203,7 @@ class ViewerActivity : AppCompatActivity() {
 
                 binding.tvStatus.text = ""
                 currentHostAndPort = hostAndPort
+                ViewerConnectionStore.save(this@ViewerActivity, hostAndPort, binding.etAccessPassword.text.toString())
 
                 val appsArray = json.optJSONArray("apps")
                 val items = mutableListOf<UsageDisplayItem>()
@@ -233,15 +239,12 @@ class ViewerActivity : AppCompatActivity() {
                 val minutes = TimeUnit.MILLISECONDS.toMinutes(totalMillis) % 60
                 binding.tvTotalUsage.text = if (hours > 0) "${hours}小时${minutes}分钟" else "${minutes}分钟"
 
-                // 对方设置的"隐私排除名单"：具体时长看不到，但哪些 App 被排除必须让这边知道
-                val excludedArray = json.optJSONArray("privacyExcludedApps")
-                if (excludedArray != null && excludedArray.length() > 0) {
-                    val names = (0 until excludedArray.length()).map {
-                        excludedArray.getJSONObject(it).optString("appLabel")
-                    }
+                // 对方设置的"隐私排除"：具体是哪个 App、用了多久都看不到，只能看到数量
+                val excludedCount = json.optInt("privacyExcludedCount", 0)
+                if (excludedCount > 0) {
                     binding.tvPrivacyExcludedNotice.visibility = android.view.View.VISIBLE
                     binding.tvPrivacyExcludedNotice.text =
-                        "对方设置了隐私排除，以下 ${names.size} 个应用今天用过但未计入统计：${names.joinToString("、")}"
+                        "对方设置了隐私排除，今天有 $excludedCount 个项目不可查看"
                 } else {
                     binding.tvPrivacyExcludedNotice.visibility = android.view.View.GONE
                 }
