@@ -16,52 +16,91 @@
         android:src="@mipmap/ic_launcher"
         tools:ignore="ContentDescription" />
 
-    <TextView
-        android:id="@+id/tvAppLabel"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textSize="16sp"
-        android:textColor="@color/black"
-        tools:text="微信" />
+        android:orientation="vertical"
+        android:layout_marginEnd="8dp">
 
-    <TextView
-        android:id="@+id/tvUsageTime"
+        <TextView
+            android:id="@+id/tvAppLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textColor="@color/black"
+            tools:text="微信" />
+
+        <TextView
+            android:id="@+id/tvUsageTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:textColor="#666666"
+            tools:text="1小时23分钟" />
+
+        <TextView
+            android:id="@+id/tvShareOverride"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:textColor="#CC6600"
+            android:visibility="gone"
+            tools:text="对方看到：10分钟"
+            tools:visibility="visible" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="14sp"
-        android:textColor="#666666"
-        android:layout_marginEnd="10dp"
-        tools:text="1小时23分钟" />
+        android:orientation="vertical"
+        android:gravity="end">
 
-    <Button
-        android:id="@+id/btnToggleBlock"
-        style="?android:attr/borderlessButtonStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:minWidth="0dp"
-        android:minHeight="0dp"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="4dp"
-        android:textSize="12sp"
-        android:textAllCaps="false"
-        android:visibility="gone"
-        tools:text="限制"
-        tools:visibility="visible" />
+        <Button
+            android:id="@+id/btnToggleBlock"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:visibility="gone"
+            tools:text="限制"
+            tools:visibility="visible" />
 
-    <Button
-        android:id="@+id/btnTogglePrivacyExclude"
-        style="?android:attr/borderlessButtonStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:minWidth="0dp"
-        android:minHeight="0dp"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="4dp"
-        android:textSize="12sp"
-        android:textAllCaps="false"
-        android:visibility="gone"
-        tools:text="none"
-        tools:visibility="visible" />
+        <Button
+            android:id="@+id/btnTogglePrivacyExclude"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:visibility="gone"
+            tools:text="隐私排除"
+            tools:visibility="visible" />
+
+        <Button
+            android:id="@+id/btnEditShareTime"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:textSize="12sp"
+            android:textAllCaps="false"
+            android:textColor="#CC6600"
+            android:visibility="gone"
+            tools:text="指定共享时长"
+            tools:visibility="visible" />
+    </LinearLayout>
 
 </LinearLayout>

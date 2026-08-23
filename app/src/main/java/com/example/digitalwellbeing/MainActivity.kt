@@ -8,6 +8,8 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.net.Uri
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -18,7 +20,7 @@ import androidx.work.WorkManager
 import android.content.Intent
 import com.example.digitalwellbeing.data.AccessTokenStore
 import com.example.digitalwellbeing.data.BlockConfigStore
-import com.example.digitalwellbeing.data.ShareVisibleTimeStore
+import com.example.digitalwellbeing.data.ShareUsageOverrideStore
 import com.example.digitalwellbeing.databinding.ActivityMainBinding
 import com.example.digitalwellbeing.network.ShareForegroundService
 import com.example.digitalwellbeing.network.UsageHttpServer
@@ -46,7 +48,8 @@ class MainActivity : AppCompatActivity() {
 
         adapter = AppUsageAdapter(
             emptyList(),
-            onTogglePrivacyExclude = { packageName -> togglePrivacyExclude(packageName) }
+            onTogglePrivacyExclude = { packageName -> togglePrivacyExclude(packageName) },
+            onEditShareTime = { item -> showEditShareTimeDialog(item) }
         )
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
@@ -75,14 +78,9 @@ class MainActivity : AppCompatActivity() {
             showSetPasswordDialog()
         }
 
-        binding.btnSetVisibleTime.setOnClickListener {
-            showVisibleTimeDialog()
-        }
-
         scheduleHourlyWorker()
         updateShareStatusUi()
         updateAccessPasswordUi()
-        updateVisibleTimeUi()
     }
 
     override fun onResume() {
@@ -100,7 +98,6 @@ class MainActivity : AppCompatActivity() {
         updateBlockStatusUi()
         updateBatteryOptimizationUi()
         updateAccessPasswordUi()
-        updateVisibleTimeUi()
     }
 
     /** 展示当前家长下发的限制配置，以及无障碍服务是否已开启，方便孩子这边核对 */
@@ -212,85 +209,6 @@ class MainActivity : AppCompatActivity() {
         binding.btnSetAccessPassword.text = if (hasToken) "修改访问密码" else "设置访问密码"
     }
 
-    /**
-     * 设置"对方可见的时间段"。
-     *
-     * 开启后，查看方只能看到落在这个时间段内产生的使用数据，段外的使用（哪怕已经
-     * 发生）也不会被对方看到。这个设置本身对查看方是透明的——对方能看到"设置了
-     * 几点到几点"，不会做成对方以为看到的是全天数据、实际却被悄悄裁剪的版本。
-     */
-    private fun showVisibleTimeDialog() {
-        val current = ShareVisibleTimeStore.read(this)
-        var startMinute = current.startMinuteOfDay
-        var endMinute = current.endMinuteOfDay
-
-        val checkBox = android.widget.CheckBox(this).apply {
-            text = "开启可见时间段限制"
-            isChecked = current.enabled
-        }
-        val btnStart = android.widget.Button(this).apply {
-            text = "开始时间：${ShareVisibleTimeStore.formatMinute(startMinute)}"
-        }
-        val btnEnd = android.widget.Button(this).apply {
-            text = "结束时间：${ShareVisibleTimeStore.formatMinute(endMinute)}"
-        }
-        btnStart.setOnClickListener {
-            android.app.TimePickerDialog(
-                this,
-                { _, hour, minute ->
-                    startMinute = hour * 60 + minute
-                    btnStart.text = "开始时间：${ShareVisibleTimeStore.formatMinute(startMinute)}"
-                },
-                startMinute / 60, startMinute % 60, true
-            ).show()
-        }
-        btnEnd.setOnClickListener {
-            android.app.TimePickerDialog(
-                this,
-                { _, hour, minute ->
-                    endMinute = hour * 60 + minute
-                    btnEnd.text = "结束时间：${ShareVisibleTimeStore.formatMinute(endMinute)}"
-                },
-                endMinute / 60, endMinute % 60, true
-            ).show()
-        }
-
-        val container = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            val padding = (16 * resources.displayMetrics.density).toInt()
-            setPadding(padding, padding, padding, 0)
-            addView(checkBox)
-            addView(btnStart)
-            addView(btnEnd)
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle("设置对方可见的时间段")
-            .setMessage("开启后，查看方只能看到这个时间段内的使用数据；这个设置本身对查看方可见，不会做成偷偷裁剪数据的版本。")
-            .setView(container)
-            .setPositiveButton("保存") { _, _ ->
-                if (checkBox.isChecked && endMinute <= startMinute) {
-                    binding.tvVisibleTimeStatus.text = "结束时间必须晚于开始时间，未保存"
-                    return@setPositiveButton
-                }
-                ShareVisibleTimeStore.write(this, checkBox.isChecked, startMinute, endMinute)
-                updateVisibleTimeUi()
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
-    private fun updateVisibleTimeUi() {
-        val window = ShareVisibleTimeStore.read(this)
-        binding.tvVisibleTimeStatus.text = if (window.enabled) {
-            "对方可见时间段：${ShareVisibleTimeStore.formatMinute(window.startMinuteOfDay)} - " +
-                "${ShareVisibleTimeStore.formatMinute(window.endMinuteOfDay)}（其余时间不可见）"
-        } else {
-            "对方可见时间段：全天（未限制）"
-        }
-        binding.btnSetVisibleTime.text = if (window.enabled) "修改可见时间段" else "设置可见时间段"
-    }
-
     /** 开启局域网共享：启动前台服务 + 常驻通知，明确告知用户正在共享 */
     private fun startSharing() {
         if (!AccessTokenStore.hasToken(this)) {
@@ -344,6 +262,60 @@ class MainActivity : AppCompatActivity() {
         loadTodayUsage()
     }
 
+    /**
+     * 指定对方看到的使用时长。本机列表仍显示真实时长。
+     * 例如真实用了 1 小时，填 0 小时 10 分钟后，查看方只会看到 10 分钟。
+     */
+    private fun showEditShareTimeDialog(item: UsageDisplayItem) {
+        val padding = (16 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(padding, padding / 2, padding, 0)
+        }
+        val existing = item.shareOverrideMillis ?: item.usageMillis
+        val existingHours = TimeUnit.MILLISECONDS.toHours(existing)
+        val existingMinutes = TimeUnit.MILLISECONDS.toMinutes(existing) % 60
+
+        val etHours = EditText(this).apply {
+            hint = "小时"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(existingHours.toString())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = padding / 2
+            }
+        }
+        val etMinutes = EditText(this).apply {
+            hint = "分钟"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(existingMinutes.toString())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        container.addView(etHours)
+        container.addView(etMinutes)
+
+        AlertDialog.Builder(this)
+            .setTitle("指定对方看到的时长")
+            .setMessage("「${item.appLabel}」本机真实时长不会变。对方刷新后只会看到你填的时间。")
+            .setView(container)
+            .setPositiveButton("保存") { _, _ ->
+                val hours = etHours.text.toString().trim().toLongOrNull() ?: 0L
+                val minutes = etMinutes.text.toString().trim().toLongOrNull() ?: 0L
+                if (hours < 0 || minutes < 0 || minutes > 59) {
+                    Toast.makeText(this, "分钟请填 0–59", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val millis = TimeUnit.HOURS.toMillis(hours) + TimeUnit.MINUTES.toMillis(minutes)
+                ShareUsageOverrideStore.set(this, item.packageName, millis)
+                loadTodayUsage()
+            }
+            .setNeutralButton("恢复真实时长") { _, _ ->
+                ShareUsageOverrideStore.clear(this, item.packageName)
+                loadTodayUsage()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
     /** 直接从系统 API 读取"今天"的实时使用数据并展示（不依赖 Worker 是否已跑过） */
     private fun loadTodayUsage() {
         lifecycleScope.launch {
@@ -358,6 +330,7 @@ class MainActivity : AppCompatActivity() {
 
                 val usageMap = UsageStatsHelper.queryUsageMillis(this@MainActivity, startOfDay, now)
                 val excludedPackages = com.example.digitalwellbeing.data.PrivacyExcludeStore.read(this@MainActivity)
+                val overrides = ShareUsageOverrideStore.read(this@MainActivity)
                 val list = usageMap.entries
                     .sortedByDescending { it.value }
                     .map { (pkg, millis) ->
@@ -366,7 +339,8 @@ class MainActivity : AppCompatActivity() {
                             appLabel = UsageStatsHelper.getAppLabel(this@MainActivity, pkg),
                             usageMillis = millis,
                             iconDrawable = UsageStatsHelper.getAppIcon(this@MainActivity, pkg),
-                            isPrivacyExcluded = pkg in excludedPackages
+                            isPrivacyExcluded = pkg in excludedPackages,
+                            shareOverrideMillis = overrides[pkg]
                         )
                     }
                 val total = usageMap.values.sum()

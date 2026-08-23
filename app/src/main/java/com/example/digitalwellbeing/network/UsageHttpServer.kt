@@ -8,7 +8,7 @@ import android.util.Base64
 import com.example.digitalwellbeing.UsageStatsHelper
 import com.example.digitalwellbeing.data.AccessTokenStore
 import com.example.digitalwellbeing.data.BlockConfigStore
-import com.example.digitalwellbeing.data.ShareVisibleTimeStore
+import com.example.digitalwellbeing.data.ShareUsageOverrideStore
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
@@ -114,31 +114,16 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
             return jsonResponse(json)
         }
 
-        // 可见时间段：只统计落在这个窗口内、且不晚于当前时间的使用时长，
-        // 窗口之外即便已经发生了使用，也不会出现在共享数据里。
-        val window = ShareVisibleTimeStore.read(context)
-        val windowStartMillis = startOfDay + window.startMinuteOfDay * 60_000L
-        val windowEndMillis = startOfDay + window.endMinuteOfDay * 60_000L
-        val queryStart = if (window.enabled) maxOf(startOfDay, windowStartMillis) else startOfDay
-        val queryEnd = if (window.enabled) minOf(now, windowEndMillis) else now
-
-        // 透明公开：这个限制本身必须让查看方看得到，不做成悄悄裁剪数据的版本
-        json.put("visibleTimeWindowEnabled", window.enabled)
-        json.put("visibleStartMinute", window.startMinuteOfDay)
-        json.put("visibleEndMinute", window.endMinuteOfDay)
-
-        val usageMap = if (queryEnd > queryStart) {
-            UsageStatsHelper.queryUsageMillis(context, queryStart, queryEnd)
-        } else {
-            emptyMap() // 当前时间还没进入可见时间段，或今天的可见时间段已经过去
-        }
+        val usageMap = UsageStatsHelper.queryUsageMillis(context, startOfDay, now)
         val excludedPackages = com.example.digitalwellbeing.data.PrivacyExcludeStore.read(context)
+        val overrides = ShareUsageOverrideStore.read(context)
         val appsArray = JSONArray()
         var total = 0L
 
         usageMap.entries
             .filter { it.key !in excludedPackages } // 隐私排除名单里的 App，具体时长不上报
-            .sortedByDescending { it.value }
+            .map { (pkg, millis) -> pkg to (overrides[pkg] ?: millis) }
+            .sortedByDescending { it.second }
             .forEach { (pkg, millis) ->
                 val appJson = JSONObject()
                 appJson.put("packageName", pkg)

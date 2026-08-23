@@ -9,15 +9,14 @@ import java.util.concurrent.TimeUnit
 
 /**
  * @param onToggleBlock 点击"限制/取消限制"按钮时的回调，传 null 表示不显示该按钮
- *        （比如 MainActivity 展示本机自己的使用情况时，就不需要这个按钮）。
- * @param onTogglePrivacyExclude 点击"隐私排除"按钮时的回调，只在 MainActivity（本机自己管理
- *        自己的排除名单）用得到，传 null 表示不显示该按钮（比如 ViewerActivity 展示对方数据时，
- *        排除名单只能由数据拥有者本人设置，查看方没有这个按钮）。
+ * @param onTogglePrivacyExclude 点击"隐私排除"按钮时的回调
+ * @param onEditShareTime 点击"改共享时长"时的回调，只在本机列表使用
  */
 class AppUsageAdapter(
     private var items: List<UsageDisplayItem>,
     private val onToggleBlock: ((packageName: String) -> Unit)? = null,
-    private val onTogglePrivacyExclude: ((packageName: String) -> Unit)? = null
+    private val onTogglePrivacyExclude: ((packageName: String) -> Unit)? = null,
+    private val onEditShareTime: ((item: UsageDisplayItem) -> Unit)? = null
 ) : RecyclerView.Adapter<AppUsageAdapter.ViewHolder>() {
 
     inner class ViewHolder(val binding: ItemAppUsageBinding) : RecyclerView.ViewHolder(binding.root)
@@ -31,6 +30,14 @@ class AppUsageAdapter(
         val item = items[position]
         holder.binding.tvAppLabel.text = item.appLabel
         holder.binding.tvUsageTime.text = formatDuration(item.usageMillis)
+
+        val overrideMillis = item.shareOverrideMillis
+        if (onEditShareTime != null && overrideMillis != null) {
+            holder.binding.tvShareOverride.visibility = android.view.View.VISIBLE
+            holder.binding.tvShareOverride.text = "对方看到：${formatDuration(overrideMillis)}"
+        } else {
+            holder.binding.tvShareOverride.visibility = android.view.View.GONE
+        }
 
         when {
             item.iconBitmap != null -> holder.binding.ivAppIcon.setImageBitmap(item.iconBitmap)
@@ -66,6 +73,15 @@ class AppUsageAdapter(
                 excludeBtn.setTextColor(ContextCompat.getColor(excludeBtn.context, R.color.block_inactive))
             }
             excludeBtn.setOnClickListener { onTogglePrivacyExclude.invoke(item.packageName) }
+        }
+
+        val editShareBtn = holder.binding.btnEditShareTime
+        if (onEditShareTime == null) {
+            editShareBtn.visibility = android.view.View.GONE
+        } else {
+            editShareBtn.visibility = android.view.View.VISIBLE
+            editShareBtn.text = if (overrideMillis != null) "改共享时长" else "指定共享时长"
+            editShareBtn.setOnClickListener { onEditShareTime.invoke(item) }
         }
     }
 

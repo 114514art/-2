@@ -2,67 +2,56 @@
 
 一个仿系统"数字健康"功能的安卓应用：每小时读取一次各应用的前台使用时长，并在主界面展示当天各应用的使用时长排行。
 
+## 上传 GitHub 并用 Actions 自动打包 APK
+
+仓库已包含 Gradle Wrapper 和 `.github/workflows/build.yml`。推到 GitHub 的 `main` 或 `master` 后会自动编译。
+
+1. 打开 [https://github.com/new](https://github.com/new) 新建仓库（可公开可私有），仓库名随意，例如 `digital-wellbeing`。
+2. **不要**勾选 “Add a README”（空仓库更好传文件）。
+3. 创建后点 **uploading an existing file**，把本项目**解压后的全部文件**拖进去（要能看到 `.github`、`app`、`gradlew`、`gradle` 文件夹）。
+4. 提交说明填 `init`，点 **Commit changes**。默认分支是 `main` 就会立刻触发 Action。
+5. 打开仓库的 **Actions** 页，点正在跑的 **Build APK**，等绿勾。
+6. 页面最下面 **Artifacts** 下载：
+   - `DigitalWellbeing-debug-apk`：可直接安装的调试包
+   - `DigitalWellbeing-release-apk`：未配置签名时也可能有未签名包
+
+手动再跑一次：Actions → Build APK → **Run workflow**。
+
+签名（可选）：在仓库 Settings → Secrets and variables → Actions 添加
+
+- `RELEASE_STORE_BASE64`（jks 的 base64）
+- `RELEASE_STORE_PASSWORD`
+- `RELEASE_KEY_ALIAS`
+- `RELEASE_KEY_PASSWORD`
+
+不配也能出 debug APK。
+
+桌面控制器改动会触发 **Build Windows Controller**，产物是 Windows exe。
+
 ## 功能
 
 - 读取系统使用情况统计（`UsageStatsManager`），无需 Root
-- 引导用户开启"使用情况访问"权限（系统隐私保护，无法代码直接授权）
-- 使用 `WorkManager` 每小时统计一次，写入本地 Room 数据库，为后续做历史趋势/周报等功能打基础
+- 引导用户开启"使用情况访问"权限
+- 使用 `WorkManager` 每小时统计一次，写入本地 Room 数据库
 - 主界面直接查询"今天"的实时使用数据并按时长排序展示
+- **指定共享时长**：本机显示真实时间，可单独指定对方看到的时长
 
-## 如何运行
+## 如何本地运行
 
-1. 用 Android Studio（建议 Hedgehog 及以上版本）打开 `DigitalWellbeing` 文件夹
-2. 首次打开时 Android Studio 会提示 "Gradle wrapper not found"，点击自动生成/使用本地 Gradle 即可（因为构建环境无网络，未预置 gradle-wrapper.jar）
-3. 等待 Gradle Sync 完成，直接运行到手机或模拟器（minSdk 26，即 Android 8.0+）
-4. 首次打开 App 会提示"开启使用情况访问权限"，点击后跳转系统设置，找到本应用并允许
+1. 用 Android Studio（建议 Hedgehog 及以上版本）打开本文件夹
+2. 等待 Gradle Sync 完成，运行到手机或模拟器（minSdk 26，Android 8.0+）
+3. 首次打开会提示"开启使用情况访问权限"
 
-## 项目结构
+## 指定对方看到的时长
 
-```
-app/src/main/java/com/example/digitalwellbeing/
-├── MainActivity.kt          # 主界面：权限检查 + 展示今日使用排行
-├── UsageStatsHelper.kt      # 封装 UsageStatsManager 的查询/权限逻辑
-├── UsageWorker.kt           # WorkManager 后台任务，每小时统计一次并存库
-├── AppUsageAdapter.kt       # RecyclerView 适配器
-└── data/
-    ├── AppUsageRecord.kt    # Room 实体：一条使用记录
-    ├── AppUsageDao.kt       # 数据库操作
-    └── AppDatabase.kt       # Room 数据库
-```
+本机列表始终显示系统真实使用时长。每个应用右侧有「指定共享时长」：
 
-## 使用时长统计修复（新增）
+1. 填写小时和分钟（例如真实 1 小时，填 `0` 小时 `10` 分钟）
+2. 本机仍显示 1 小时，条目下会标「对方看到：10分钟」
+3. 对方刷新后，该应用时长和今日总计都按你填的数字计算
+4. 「恢复真实时长」可取消覆盖
 
-修复了之前使用时长明显偏大、不合理（比如实际才用手机 2 小时却显示 8 小时多）的问题。原因是旧代码用的 `queryUsageStats` 接口在查询范围较小时，会把系统内部整个统计"桶"的时长算进来，而不是精确按你要求的时间范围裁剪。现在改成读取"应用切到前台/切到后台"的原始事件（`queryEvents`），自己精确计算每次停留时长再累加，数字应该会准确很多。
+## 局域网共享
 
-## 图标与应用名显示（新增）
-
-- 列表现在显示每个应用的**真实图标**，不再是包名
-- 修复了部分应用只能显示包名（如 `com.tencent.tmgp.dfm`）而不是中文名（如"三角洲行动"）的问题——原因是安卓 11+ 默认限制 App 之间互相查看信息，已在 Manifest 里声明 `QUERY_ALL_PACKAGES` 权限解决
-- 局域网查看模式下，图标由被查看的手机端编码后随数据一起传过来，同样能看到对方的应用图标
-
-## 局域网共享功能（新增）
-
-主界面底部新增两个按钮：
-
-- **开启共享给对方查看**：开启后会在局域网内运行一个只读的数据接口（`http://本机IP:8848/usage`），并在通知栏常驻一条**不可清除**的提示，明确告知"正在共享"，关闭共享或点通知都能随时回到 App 关掉
-- **查看对方手机**：在对方已经开启共享、且**两台手机连接同一个 WiFi** 的前提下，输入对方 App 里显示的 `IP:端口`，即可查看对方今天的应用使用时长
-
-设计原则：共享必须由被查看的一方在自己手机上手动开启，且开启期间会有持续可见的通知提醒，不会做成后台静默运行、单方面被查看却不知情的功能。
-
-## 可见时间段（新增）
-
-主界面新增"设置可见时间段"按钮：被共享方可以指定一个时间段（比如 08:00-22:00），开启后，
-查看方只能看到这个时间段内产生的使用数据，时间段之外发生的使用（哪怕已经发生了）不会
-出现在对方看到的数据里。
-
-跟隐私排除名单一样，这个限制本身对查看方是透明的——查看方界面会明确提示"对方设置了
-可见时间段：xx:xx - xx:xx"，不会做成让对方误以为看到的是全天数据、实际却被悄悄裁剪过
-的版本。
-
-## 已知限制（后续可以让我继续加）
-
-- `WorkManager` 的周期任务在应用长时间不打开、或手机进入深度休眠/被系统电池优化限制时，触发时间可能有延迟（这是系统限制，并非 bug）
-- 目前只统计"今天"，历史数据已经存入数据库但还没有做可视化界面（比如周/月趋势图）
-- 还没有做单个应用的使用限制/提醒功能
-
-告诉我你接下来想加什么功能（比如按周查看、设置每日限额提醒、桌面小组件等），我再继续完善。
+- **开启共享给对方查看**：局域网接口 `http://本机IP:8848/usage`，通知栏常驻提示
+- **查看对方手机**：同一 WiFi，输入对方 `IP:端口` 和访问密码
