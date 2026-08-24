@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/white">
+    android:background="@color/gray_light">
 
     <!-- 权限未开启时显示的提示条 -->
     <LinearLayout
@@ -11,8 +12,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@color/gray_light"
-        android:padding="16dp"
+        android:background="@drawable/bg_card_accent_soft"
+        android:layout_margin="16dp"
+        android:layout_marginBottom="0dp"
+        android:padding="18dp"
         android:visibility="gone">
 
         <TextView
@@ -21,137 +24,184 @@
             android:text="@string/permission_hint"
             android:textSize="14sp"
             android:textColor="@color/black"
-            android:layout_marginBottom="10dp" />
+            android:layout_marginBottom="12dp" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGrantPermission"
+            style="@style/Widget.HyperOS.Button.Primary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/grant_permission" />
 
     </LinearLayout>
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/today_total"
-        android:textSize="13sp"
-        android:textColor="#888888"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="16dp" />
-
-    <TextView
-        android:id="@+id/tvTotalUsage"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="0分钟"
-        android:textSize="30sp"
-        android:textStyle="bold"
-        android:textColor="@color/purple_500"
-        android:paddingHorizontal="20dp"
-        android:paddingBottom="4dp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="上方为本机真实时长。点应用右侧「指定共享时长」，可单独设置对方看到的时间。"
-        android:textSize="12sp"
-        android:textColor="#888888"
-        android:paddingHorizontal="20dp"
-        android:paddingBottom="12dp" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recyclerView"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#EEEEEE" />
-
+    <!-- 今日使用时长卡片 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:background="@drawable/bg_card_rounded"
+        android:layout_margin="16dp"
+        android:layout_marginBottom="10dp"
+        android:padding="20dp">
 
         <TextView
-            android:id="@+id/tvShareStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="局域网共享：未开启"
+            android:text="@string/today_total"
             android:textSize="13sp"
-            android:textColor="#888888"
-            android:layout_marginBottom="10dp" />
+            android:textColor="@color/hyperos_text_secondary" />
 
         <TextView
-            android:id="@+id/tvAccessPasswordStatus"
+            android:id="@+id/tvTotalUsage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="访问密码：未设置"
-            android:textSize="13sp"
-            android:textColor="#888888"
-            android:layout_marginBottom="10dp" />
+            android:text="0分钟"
+            android:textSize="34sp"
+            android:textStyle="bold"
+            android:textColor="@color/purple_500"
+            android:paddingTop="4dp"
+            android:paddingBottom="6dp" />
 
-        <Button
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="上方为本机真实时长。点应用右侧「指定共享时长」，可单独设置对方看到的时间。"
+            android:textSize="12sp"
+            android:textColor="@color/hyperos_text_tertiary" />
+
+    </LinearLayout>
+
+    <!-- 应用列表卡片 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:background="@drawable/bg_card_rounded"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="10dp">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingVertical="6dp" />
+
+    </LinearLayout>
+
+    <!-- 共享 / 限制管理面板：固定高度 + 内部可滚动，给应用列表卡片留出足够空间 -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="300dp"
+        android:fillViewport="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card_rounded"
+            android:layout_margin="16dp"
+            android:layout_marginTop="0dp"
+            android:padding="20dp">
+
+            <!-- 局域网共享：HyperOS 风格的设置行 + 开关 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="局域网共享"
+                    android:textSize="15sp"
+                    android:textColor="@color/black" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchShare"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:thumbTint="@color/white"
+                    app:trackTint="@color/purple_500" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvShareStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="局域网共享：未开启"
+                android:textSize="12sp"
+                android:textColor="@color/hyperos_text_secondary"
+                android:layout_marginBottom="14dp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/hyperos_divider"
+                android:layout_marginBottom="14dp" />
+
+            <TextView
+                android:id="@+id/tvAccessPasswordStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="访问密码：未设置"
+                android:textSize="13sp"
+                android:textColor="@color/hyperos_text_secondary"
+                android:layout_marginBottom="10dp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSetAccessPassword"
+            style="@style/Widget.HyperOS.Button.Secondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
             android:text="设置访问密码" />
 
-        <LinearLayout
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnViewOthers"
+            style="@style/Widget.HyperOS.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:text="查看对方手机" />
 
-            <Button
-                android:id="@+id/btnToggleShare"
-                android:layout_width="0dp"
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/hyperos_divider"
+                android:layout_marginVertical="16dp" />
+
+            <TextView
+                android:id="@+id/tvBlockStatus"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="8dp"
-                android:text="开启共享" />
+                android:text="应用限制：未设置"
+                android:textSize="13sp"
+                android:textColor="@color/hyperos_text_secondary"
+                android:layout_marginBottom="10dp" />
 
-            <Button
-                android:id="@+id/btnViewOthers"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="查看对方手机" />
-
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="#EEEEEE"
-            android:layout_marginVertical="12dp" />
-
-        <TextView
-            android:id="@+id/tvBlockStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="应用限制：未设置"
-            android:textSize="13sp"
-            android:textColor="#888888"
-            android:layout_marginBottom="10dp" />
-
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGrantAccessibility"
+            style="@style/Widget.HyperOS.Button.Secondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/btn_grant_accessibility" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnIgnoreBatteryOptimization"
+            style="@style/Widget.HyperOS.Button.Secondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/btn_ignore_battery_optimization" />
 
-    </LinearLayout>
+        </LinearLayout>
+
+    </ScrollView>
 
 </LinearLayout>

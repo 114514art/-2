@@ -53,13 +53,22 @@ class MainActivity : AppCompatActivity() {
         )
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
+        binding.recyclerView.addItemDecoration(
+            androidx.recyclerview.widget.DividerItemDecoration(this, androidx.recyclerview.widget.DividerItemDecoration.VERTICAL).apply {
+                setDrawable(androidx.core.content.ContextCompat.getDrawable(this@MainActivity, R.drawable.divider_hyperos)!!)
+            }
+        )
 
         binding.btnGrantPermission.setOnClickListener {
             UsageStatsHelper.openUsageAccessSettings(this)
         }
 
-        binding.btnToggleShare.setOnClickListener {
-            if (isSharing) stopSharing() else startSharing()
+        binding.switchShare.setOnCheckedChangeListener { _, checked ->
+            // 只在跟当前状态不一致时才触发操作，避免 updateShareStatusUi() 里
+            // 程序化设置 isChecked 时又反过来触发一次这个监听，形成死循环
+            if (checked != isSharing) {
+                if (checked) startSharing() else stopSharing()
+            }
         }
 
         binding.btnViewOthers.setOnClickListener {
@@ -214,6 +223,7 @@ class MainActivity : AppCompatActivity() {
         if (!AccessTokenStore.hasToken(this)) {
             binding.tvShareStatus.text = "请先设置访问密码，再开启共享"
             showSetPasswordDialog()
+            updateShareStatusUi() // isSharing 仍是 false，把开关状态复位，避免显示成"已开"但实际没开
             return
         }
         ShareForegroundService.start(this)
@@ -229,13 +239,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateShareStatusUi() {
+        binding.switchShare.isChecked = isSharing
         if (isSharing) {
             val ip = ShareForegroundService.getLocalIpAddress() ?: "获取失败"
             binding.tvShareStatus.text = "局域网共享：已开启（地址 $ip:${UsageHttpServer.DEFAULT_PORT}）"
-            binding.btnToggleShare.text = "关闭共享"
         } else {
             binding.tvShareStatus.text = "局域网共享：未开启"
-            binding.btnToggleShare.text = "开启共享给对方查看"
         }
     }
 

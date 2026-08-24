@@ -1,9 +1,31 @@
 <resources>
-    <color name="purple_500">#6650a4</color>
-    <color name="purple_700">#4a148c</color>
+    <!-- HyperOS 3 / Miuix 风格配色。为了不改动 Kotlin 代码里 R.color.xxx 的引用，
+         这里保留原来的名字，只是把颜色值换成了 HyperOS 的配色方案；
+         新增的名字（hyperos_ 前缀）专供新写的卡片/输入框等控件使用。 -->
+
+    <!-- 页面背景：HyperOS 惯用的浅灰蓝色底色，跟白色卡片形成分层 -->
+    <color name="gray_light">#F3F3F7</color>
+
+    <!-- 卡片/控件背景：纯白，浮在页面背景之上 -->
     <color name="white">#FFFFFF</color>
-    <color name="black">#1C1B1F</color>
-    <color name="gray_light">#F2F2F2</color>
-    <color name="block_active">#CC0000</color>
-    <color name="block_inactive">#6650a4</color>
+
+    <!-- 主文字：HyperOS 不用纯黑，用略带灰度的深色更柔和 -->
+    <color name="black">#1A1A1E</color>
+
+    <!-- 强调色：小米经典的活力橙，用在大数字、开关、主按钮上 -->
+    <color name="purple_500">#FF6900</color>
+    <color name="purple_700">#E65A00</color>
+
+    <!-- 危险/警示色（限制中状态） -->
+    <color name="block_active">#FF3B30</color>
+    <!-- 可操作状态用强调色，跟主题统一 -->
+    <color name="block_inactive">#FF6900</color>
+
+    <!-- 以下是新增的 HyperOS 专用色，不影响任何已有代码引用 -->
+    <color name="hyperos_text_secondary">#8C8C93</color>
+    <color name="hyperos_text_tertiary">#B8B8BF</color>
+    <color name="hyperos_divider">#EFEFF3</color>
+    <color name="hyperos_accent_soft_bg">#FFF0E0</color>
+    <color name="hyperos_input_bg">#F2F2F6</color>
+    <color name="hyperos_warning_text">#B36B00</color>
 </resources>

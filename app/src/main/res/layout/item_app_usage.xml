@@ -4,14 +4,14 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:paddingHorizontal="20dp"
+    android:paddingHorizontal="18dp"
     android:paddingVertical="12dp"
     android:gravity="center_vertical">
 
     <ImageView
         android:id="@+id/ivAppIcon"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
         android:layout_marginEnd="14dp"
         android:src="@mipmap/ic_launcher"
         tools:ignore="ContentDescription" />
@@ -27,7 +27,7 @@
             android:id="@+id/tvAppLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="16sp"
+            android:textSize="15sp"
             android:textColor="@color/black"
             tools:text="微信" />
 
@@ -35,17 +35,19 @@
             android:id="@+id/tvUsageTime"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="13sp"
-            android:textColor="#666666"
+            android:textSize="12sp"
+            android:textColor="@color/hyperos_text_secondary"
+            android:layout_marginTop="1dp"
             tools:text="1小时23分钟" />
 
         <TextView
             android:id="@+id/tvShareOverride"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="#CC6600"
+            android:textSize="11sp"
+            android:textColor="@color/hyperos_warning_text"
             android:visibility="gone"
+            android:layout_marginTop="1dp"
             tools:text="对方看到：10分钟"
             tools:visibility="visible" />
     </LinearLayout>
@@ -56,48 +58,30 @@
         android:orientation="vertical"
         android:gravity="end">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnToggleBlock"
-            style="?android:attr/borderlessButtonStyle"
+            style="@style/Widget.HyperOS.Button.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:textSize="12sp"
-            android:textAllCaps="false"
             android:visibility="gone"
             tools:text="限制"
             tools:visibility="visible" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTogglePrivacyExclude"
-            style="?android:attr/borderlessButtonStyle"
+            style="@style/Widget.HyperOS.Button.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:textSize="12sp"
-            android:textAllCaps="false"
             android:visibility="gone"
             tools:text="隐私排除"
             tools:visibility="visible" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnEditShareTime"
-            style="?android:attr/borderlessButtonStyle"
+            style="@style/Widget.HyperOS.Button.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:textSize="12sp"
-            android:textAllCaps="false"
-            android:textColor="#CC6600"
+            android:textColor="@color/hyperos_warning_text"
             android:visibility="gone"
             tools:text="指定共享时长"
             tools:visibility="visible" />
