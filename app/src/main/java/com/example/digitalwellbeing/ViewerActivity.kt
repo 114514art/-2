@@ -50,11 +50,6 @@ class ViewerActivity : AppCompatActivity() {
         )
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
-        binding.recyclerView.addItemDecoration(
-            androidx.recyclerview.widget.DividerItemDecoration(this, androidx.recyclerview.widget.DividerItemDecoration.VERTICAL).apply {
-                setDrawable(androidx.core.content.ContextCompat.getDrawable(this@ViewerActivity, R.drawable.divider_hyperos)!!)
-            }
-        )
 
         // 自动填充上次记住的地址和密码，减少每次手动输入
         binding.etIpAddress.setText(ViewerConnectionStore.getHost(this))

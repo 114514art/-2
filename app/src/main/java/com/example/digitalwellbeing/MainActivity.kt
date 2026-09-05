@@ -36,6 +36,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: AppUsageAdapter
 
+    // 完整的今日使用数据，用于搜索框过滤；adapter 里只放过滤后的子集
+    private var allUsageItems: List<UsageDisplayItem> = emptyList()
+
     // 本地缓存的共享状态，仅用于点击按钮时立即响应 UI；
     // 每次 onResume 都会用 ShareForegroundService.isRunning 的真实状态校正一次，
     // 避免 Activity 重建（旋转屏幕/从后台恢复）后本地状态跟服务实际状态不一致
@@ -53,11 +56,14 @@ class MainActivity : AppCompatActivity() {
         )
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
-        binding.recyclerView.addItemDecoration(
-            androidx.recyclerview.widget.DividerItemDecoration(this, androidx.recyclerview.widget.DividerItemDecoration.VERTICAL).apply {
-                setDrawable(androidx.core.content.ContextCompat.getDrawable(this@MainActivity, R.drawable.divider_hyperos)!!)
+
+        binding.etSearch.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                applySearchFilter(s?.toString().orEmpty())
             }
-        )
+        })
 
         binding.btnGrantPermission.setOnClickListener {
             UsageStatsHelper.openUsageAccessSettings(this)
@@ -325,6 +331,19 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** 按应用名或包名过滤列表；空关键字时显示全部 */
+    private fun applySearchFilter(query: String) {
+        val keyword = query.trim().lowercase()
+        val filtered = if (keyword.isEmpty()) {
+            allUsageItems
+        } else {
+            allUsageItems.filter {
+                it.appLabel.lowercase().contains(keyword) || it.packageName.lowercase().contains(keyword)
+            }
+        }
+        adapter.updateData(filtered)
+    }
+
     /** 直接从系统 API 读取"今天"的实时使用数据并展示（不依赖 Worker 是否已跑过） */
     private fun loadTodayUsage() {
         lifecycleScope.launch {
@@ -353,10 +372,11 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                 val total = usageMap.values.sum()
+                allUsageItems = list
                 list to total
             }
 
-            adapter.updateData(items)
+            applySearchFilter(binding.etSearch.text?.toString().orEmpty())
 
             val hours = TimeUnit.MILLISECONDS.toHours(totalMillis)
             val minutes = TimeUnit.MILLISECONDS.toMinutes(totalMillis) % 60

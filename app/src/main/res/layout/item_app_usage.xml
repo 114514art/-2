@@ -4,14 +4,16 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/bg_card_rounded"
+    android:layout_marginBottom="10dp"
     android:paddingHorizontal="18dp"
-    android:paddingVertical="12dp"
-    android:gravity="center_vertical">
+    android:paddingVertical="14dp">
 
     <ImageView
         android:id="@+id/ivAppIcon"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:layout_marginEnd="14dp"
         android:src="@mipmap/ic_launcher"
         tools:ignore="ContentDescription" />
@@ -27,27 +29,28 @@
             android:id="@+id/tvAppLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="15sp"
-            android:textColor="@color/black"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/miuix_white"
             tools:text="微信" />
 
         <TextView
             android:id="@+id/tvUsageTime"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="@color/hyperos_text_secondary"
-            android:layout_marginTop="1dp"
+            android:textSize="13sp"
+            android:textColor="@color/miuix_text_secondary"
+            android:layout_marginTop="2dp"
             tools:text="1小时23分钟" />
 
         <TextView
             android:id="@+id/tvShareOverride"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textColor="@color/hyperos_warning_text"
             android:visibility="gone"
-            android:layout_marginTop="1dp"
+            android:layout_marginTop="2dp"
             tools:text="对方看到：10分钟"
             tools:visibility="visible" />
     </LinearLayout>
@@ -72,6 +75,7 @@
             style="@style/Widget.HyperOS.Button.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:visibility="gone"
             tools:text="隐私排除"
             tools:visibility="visible" />
@@ -81,6 +85,7 @@
             style="@style/Widget.HyperOS.Button.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:textColor="@color/hyperos_warning_text"
             android:visibility="gone"
             tools:text="指定共享时长"

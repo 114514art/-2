@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- 圆环 -->
+    <path
+        android:pathData="M48,10 A38,38 0 1,0 48,86 A38,38 0 1,0 48,10 Z M48,20 A28,28 0 1,1 48,76 A28,28 0 1,1 48,20 Z"
+        android:fillColor="@color/miuix_green" />
+    <!-- 对勾 -->
+    <path
+        android:pathData="M32,49 L44,61 L66,37"
+        android:strokeColor="@color/miuix_green"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+</vector>
