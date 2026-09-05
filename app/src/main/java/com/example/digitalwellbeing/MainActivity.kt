@@ -10,7 +10,6 @@ import android.net.Uri
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -20,11 +19,14 @@ import androidx.work.WorkManager
 import android.content.Intent
 import com.example.digitalwellbeing.data.AccessTokenStore
 import com.example.digitalwellbeing.data.BlockConfigStore
+import com.example.digitalwellbeing.data.RoleStore
 import com.example.digitalwellbeing.data.ShareUsageOverrideStore
+import com.example.digitalwellbeing.data.TotalOverrideStore
 import com.example.digitalwellbeing.databinding.ActivityMainBinding
 import com.example.digitalwellbeing.network.ShareForegroundService
 import com.example.digitalwellbeing.network.UsageHttpServer
 import com.example.digitalwellbeing.service.AppBlockAccessibilityService
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,6 +40,9 @@ class MainActivity : AppCompatActivity() {
 
     // 完整的今日使用数据，用于搜索框过滤；adapter 里只放过滤后的子集
     private var allUsageItems: List<UsageDisplayItem> = emptyList()
+
+    // 最近一次统计到的真实总时长，供"自定义总时长"切换回真实值时使用
+    private var realTotalMillis: Long = 0L
 
     // 本地缓存的共享状态，仅用于点击按钮时立即响应 UI；
     // 每次 onResume 都会用 ShareForegroundService.isRunning 的真实状态校正一次，
@@ -65,6 +70,15 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        binding.btnSwitchRole.setOnClickListener {
+            startActivity(Intent(this, RoleSelectActivity::class.java))
+            finish()
+        }
+
+        binding.tvTotalUsage.setOnClickListener {
+            showEditTotalDialog()
+        }
+
         binding.btnGrantPermission.setOnClickListener {
             UsageStatsHelper.openUsageAccessSettings(this)
         }
@@ -77,20 +91,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnViewOthers.setOnClickListener {
-            startActivity(Intent(this, ViewerActivity::class.java))
-        }
-
-        binding.btnGrantAccessibility.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        binding.btnSetAccessPassword.setOnClickListener {
+            showSetPasswordDialog()
         }
 
         binding.btnIgnoreBatteryOptimization.setOnClickListener {
             requestIgnoreBatteryOptimizations()
         }
 
-        binding.btnSetAccessPassword.setOnClickListener {
-            showSetPasswordDialog()
+        binding.btnGrantAccessibility.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
         scheduleHourlyWorker()
@@ -197,7 +207,7 @@ class MainActivity : AppCompatActivity() {
             hint = "设置一个访问密码"
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(if (AccessTokenStore.hasToken(this)) "修改访问密码" else "设置访问密码")
             .setMessage("查看方连接时需要输入这个密码，尤其是通过公网访问时，请务必设置一个不容易被猜到的密码。")
             .setView(input)
@@ -308,7 +318,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(etHours)
         container.addView(etMinutes)
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("指定对方看到的时长")
             .setMessage("「${item.appLabel}」本机真实时长不会变。对方刷新后只会看到你填的时间。")
             .setView(container)
@@ -344,6 +354,67 @@ class MainActivity : AppCompatActivity() {
         adapter.updateData(filtered)
     }
 
+    /**
+     * 自定义主页上显示的"今日总时长"。只改显示数字，不影响各应用的真实统计；
+     * 「恢复真实时长」可取消自定义。
+     */
+    private fun showEditTotalDialog() {
+        val padding = (16 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(padding, padding / 2, padding, 0)
+        }
+        val existing = TotalOverrideStore.get(this)
+        val existingHours = existing?.let { TimeUnit.MILLISECONDS.toHours(it) } ?: 0L
+        val existingMinutes = existing?.let { TimeUnit.MILLISECONDS.toMinutes(it) % 60 } ?: 0L
+
+        val etHours = EditText(this).apply {
+            hint = "小时"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(existingHours.toString())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = padding / 2
+            }
+        }
+        val etMinutes = EditText(this).apply {
+            hint = "分钟"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(existingMinutes.toString())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        container.addView(etHours)
+        container.addView(etMinutes)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("自定义今日总时长")
+            .setMessage("只修改主页上显示的总时长数字，各应用的真实统计不受影响。")
+            .setView(container)
+            .setPositiveButton("保存") { _, _ ->
+                val hours = etHours.text.toString().trim().toLongOrNull() ?: 0L
+                val minutes = etMinutes.text.toString().trim().toLongOrNull() ?: 0L
+                if (hours < 0 || minutes < 0 || minutes > 59) {
+                    Toast.makeText(this, "分钟请填 0–59", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                TotalOverrideStore.set(this, TimeUnit.HOURS.toMillis(hours) + TimeUnit.MINUTES.toMillis(minutes))
+                updateDisplayedTotal()
+            }
+            .setNeutralButton("恢复真实时长") { _, _ ->
+                TotalOverrideStore.clear(this)
+                updateDisplayedTotal()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    /** 根据自定义值/真实统计刷新主页大数字 */
+    private fun updateDisplayedTotal() {
+        val shown = TotalOverrideStore.get(this) ?: realTotalMillis
+        val hours = TimeUnit.MILLISECONDS.toHours(shown)
+        val minutes = TimeUnit.MILLISECONDS.toMinutes(shown) % 60
+        binding.tvTotalUsage.text = if (hours > 0) "${hours}小时${minutes}分钟" else "${minutes}分钟"
+    }
+
     /** 直接从系统 API 读取"今天"的实时使用数据并展示（不依赖 Worker 是否已跑过） */
     private fun loadTodayUsage() {
         lifecycleScope.launch {
@@ -373,14 +444,12 @@ class MainActivity : AppCompatActivity() {
                     }
                 val total = usageMap.values.sum()
                 allUsageItems = list
+                realTotalMillis = total
                 list to total
             }
 
             applySearchFilter(binding.etSearch.text?.toString().orEmpty())
-
-            val hours = TimeUnit.MILLISECONDS.toHours(totalMillis)
-            val minutes = TimeUnit.MILLISECONDS.toMinutes(totalMillis) % 60
-            binding.tvTotalUsage.text = if (hours > 0) "${hours}小时${minutes}分钟" else "${minutes}分钟"
+            updateDisplayedTotal()
         }
     }
 }

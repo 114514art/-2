@@ -6,7 +6,7 @@
     android:orientation="vertical"
     android:background="@color/gray_light">
 
-    <!-- 顶部栏：居中标题，对应视频里居中的 "KernelSU" -->
+    <!-- 顶部栏：居中标题 + 右侧切换身份 -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="56dp">
@@ -19,6 +19,19 @@
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="@color/miuix_white" />
+
+        <TextView
+            android:id="@+id/btnSwitchRole"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="16dp"
+            android:text="切换身份"
+            android:textSize="13sp"
+            android:textColor="@color/purple_500"
+            android:background="@drawable/bg_search_bar"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp" />
 
     </FrameLayout>
 
@@ -85,12 +98,14 @@
                 android:textStyle="bold"
                 android:textColor="@color/miuix_white"
                 android:paddingTop="4dp"
-                android:paddingBottom="6dp" />
+                android:paddingBottom="6dp"
+                android:clickable="true"
+                android:focusable="true" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="点应用右侧「指定共享时长」，可单独设置对方看到的时间"
+                android:text="点总时长可自定义显示的数字；点应用右侧「指定共享时长」，可单独设置对方看到的时间"
                 android:textSize="12sp"
                 android:textColor="@color/miuix_text_tertiary" />
 
@@ -224,15 +239,7 @@
                 style="@style/Widget.HyperOS.Button.Secondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
                 android:text="设置访问密码" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnViewOthers"
-                style="@style/Widget.HyperOS.Button.Primary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="查看对方手机" />
 
             <View
                 android:layout_width="match_parent"

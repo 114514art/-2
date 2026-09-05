@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/gray_light">
+
+    <!-- 顶部栏：居中标题 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/app_name"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/miuix_white" />
+
+    </FrameLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="选择身份"
+        android:textSize="34sp"
+        android:textStyle="bold"
+        android:textColor="@color/miuix_white"
+        android:paddingHorizontal="22dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="20dp" />
+
+    <!-- 监控方 -->
+    <LinearLayout
+        android:id="@+id/btnRoleMonitor"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_card_rounded"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="12dp"
+        android:padding="22dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="我是监控方"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="@color/miuix_white" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="连接对方手机，查看使用时长并远程设置应用限制。本机不需要任何权限。"
+            android:textSize="13sp"
+            android:textColor="@color/miuix_text_secondary"
+            android:layout_marginTop="6dp" />
+
+    </LinearLayout>
+
+    <!-- 受控方 -->
+    <LinearLayout
+        android:id="@+id/btnRoleControlled"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_card_rounded"
+        android:layout_marginHorizontal="16dp"
+        android:padding="22dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="我是受控方"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="@color/miuix_white" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="统计本机各应用使用时长，开启共享后供监控方查看与管理。"
+            android:textSize="13sp"
+            android:textColor="@color/miuix_text_secondary"
+            android:layout_marginTop="6dp" />
+
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="选择后可随时在页面右上角「切换身份」重新选择"
+        android:textSize="12sp"
+        android:textColor="@color/miuix_text_tertiary"
+        android:paddingHorizontal="22dp"
+        android:paddingTop="16dp" />
+
+</LinearLayout>

@@ -51,6 +51,11 @@ class ViewerActivity : AppCompatActivity() {
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
 
+        binding.btnSwitchRole.setOnClickListener {
+            startActivity(android.content.Intent(this, RoleSelectActivity::class.java))
+            finish()
+        }
+
         // 自动填充上次记住的地址和密码，减少每次手动输入
         binding.etIpAddress.setText(ViewerConnectionStore.getHost(this))
         binding.etAccessPassword.setText(ViewerConnectionStore.getPassword(this))
