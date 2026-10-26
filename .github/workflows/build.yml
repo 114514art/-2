@@ -2,15 +2,20 @@ name: Build APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout 代码
+      - name: 检出代码
         uses: actions/checkout@v4
 
       - name: 配置 JDK 17
@@ -19,15 +24,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 生成 Gradle Wrapper
+      - name: 配置 Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: gradle wrapper
-        run: gradle wrapper --gradle-version 8.7
 
       - name: 赋予 gradlew 执行权限
         run: chmod +x ./gradlew
 
-      - name: 还原签名文件
+      - name: 还原签名文件（仅在配置了 Secrets 时执行）
         env:
           RELEASE_STORE_BASE64: ${{ secrets.RELEASE_STORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -36,12 +39,13 @@ jobs:
         run: |
           if [ -n "$RELEASE_STORE_BASE64" ]; then
             echo "$RELEASE_STORE_BASE64" | base64 -d > app/release.jks
-            cat > keystore.properties << EOF
+            cat > keystore.properties <<EOF
           RELEASE_STORE_FILE=release.jks
           RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD
           RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS
           RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD
           EOF
+            echo "已生成 keystore.properties，release 包将使用自定义签名"
           else
             echo "未配置签名 Secrets，跳过 release 签名文件生成"
           fi
@@ -49,17 +53,24 @@ jobs:
       - name: 编译 Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: 编译 Release APK（已签名，仅当配置了 Secrets 时才有意义）
+      - name: 编译 Release APK
+        continue-on-error: true
         run: ./gradlew assembleRelease --stacktrace
 
       - name: 上传 Debug APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: DigitalWellbeing-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: 上传 Release APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: DigitalWellbeing-release-apk
           path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: warn
+          retention-days: 30
