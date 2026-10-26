@@ -1,104 +1,95 @@
 package com.example.digitalwellbeing
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.example.digitalwellbeing.databinding.ItemAppUsageBinding
-import java.util.concurrent.TimeUnit
+import com.example.digitalwellbeing.ui.Win10Tiles
 
 /**
- * @param onToggleBlock 点击"限制/取消限制"按钮时的回调，传 null 表示不显示该按钮
- * @param onTogglePrivacyExclude 点击"隐私排除"按钮时的回调
- * @param onEditShareTime 点击"改共享时长"时的回调，只在本机列表使用
+ * 应用磁贴列表（两列正方形磁贴）。
+ *
+ * 磁贴底色按包名从 Win10 强调色板里稳定取值；点击整块磁贴由外部弹操作菜单，
+ * 磁贴内部不再塞按钮——这是 Win10 磁贴的做法，磁贴上只放信息和状态角标。
+ *
+ * @param onItemClick 点击磁贴的回调
  */
 class AppUsageAdapter(
-    private var items: List<UsageDisplayItem>,
-    private val onToggleBlock: ((packageName: String) -> Unit)? = null,
-    private val onTogglePrivacyExclude: ((packageName: String) -> Unit)? = null,
-    private val onEditShareTime: ((item: UsageDisplayItem) -> Unit)? = null
+    private val onItemClick: (UsageDisplayItem) -> Unit
 ) : RecyclerView.Adapter<AppUsageAdapter.ViewHolder>() {
+
+    private var items: List<UsageDisplayItem> = emptyList()
 
     inner class ViewHolder(val binding: ItemAppUsageBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemAppUsageBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return ViewHolder(binding)
+        val holder = ViewHolder(binding)
+        binding.root.setOnClickListener {
+            val position = holder.bindingAdapterPosition
+            if (position != RecyclerView.NO_POSITION) onItemClick(items[position])
+        }
+        return holder
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
-        holder.binding.tvAppLabel.text = item.appLabel
-        holder.binding.tvUsageTime.text = formatDuration(item.usageMillis)
+        val b = holder.binding
+        val context = b.root.context
 
-        val overrideMillis = item.shareOverrideMillis
-        if (onEditShareTime != null && overrideMillis != null) {
-            holder.binding.tvShareOverride.visibility = android.view.View.VISIBLE
-            holder.binding.tvShareOverride.text = "对方看到：${formatDuration(overrideMillis)}"
-        } else {
-            holder.binding.tvShareOverride.visibility = android.view.View.GONE
-        }
+        // 磁贴底色：同一个包名永远同一个颜色
+        b.root.background = Win10Tiles.filledTile(
+            context, Win10Tiles.colorForKey(context, item.packageName)
+        )
+
+        b.tvAppLabel.text = item.appLabel
+        b.tvUsageTime.text = Win10Tiles.formatDuration(item.usageMillis)
 
         when {
-            item.iconBitmap != null -> holder.binding.ivAppIcon.setImageBitmap(item.iconBitmap)
-            item.iconDrawable != null -> holder.binding.ivAppIcon.setImageDrawable(item.iconDrawable)
-            else -> holder.binding.ivAppIcon.setImageResource(R.mipmap.ic_launcher)
+            item.iconBitmap != null -> b.ivAppIcon.setImageBitmap(item.iconBitmap)
+            item.iconDrawable != null -> b.ivAppIcon.setImageDrawable(item.iconDrawable)
+            else -> b.ivAppIcon.setImageResource(R.mipmap.ic_launcher)
         }
 
-        val btn = holder.binding.btnToggleBlock
-        if (onToggleBlock == null) {
-            btn.visibility = android.view.View.GONE
-        } else {
-            btn.visibility = android.view.View.VISIBLE
-            if (item.isBlocked) {
-                btn.text = "已限制"
-                btn.setTextColor(ContextCompat.getColor(btn.context, R.color.block_active))
-            } else {
-                btn.text = "限制"
-                btn.setTextColor(ContextCompat.getColor(btn.context, R.color.block_inactive))
+        // 右上角状态角标：限制状态优先于隐私排除
+        when {
+            item.isBlocked -> {
+                b.tvTileBadge.visibility = View.VISIBLE
+                b.tvTileBadge.text = "已限制"
             }
-            btn.setOnClickListener { onToggleBlock.invoke(item.packageName) }
-        }
-
-        val excludeBtn = holder.binding.btnTogglePrivacyExclude
-        if (onTogglePrivacyExclude == null) {
-            excludeBtn.visibility = android.view.View.GONE
-        } else {
-            excludeBtn.visibility = android.view.View.VISIBLE
-            if (item.isPrivacyExcluded) {
-                excludeBtn.text = "已排除"
-                excludeBtn.setTextColor(ContextCompat.getColor(excludeBtn.context, R.color.block_active))
-            } else {
-                excludeBtn.text = "隐私排除"
-                excludeBtn.setTextColor(ContextCompat.getColor(excludeBtn.context, R.color.block_inactive))
+            item.isPrivacyExcluded -> {
+                b.tvTileBadge.visibility = View.VISIBLE
+                b.tvTileBadge.text = "已排除"
             }
-            excludeBtn.setOnClickListener { onTogglePrivacyExclude.invoke(item.packageName) }
+            else -> b.tvTileBadge.visibility = View.GONE
         }
 
-        val editShareBtn = holder.binding.btnEditShareTime
-        if (onEditShareTime == null) {
-            editShareBtn.visibility = android.view.View.GONE
+        // "对方看到"的覆盖时长只在有覆盖时显示
+        val overrideMillis = item.shareOverrideMillis
+        if (overrideMillis != null) {
+            b.tvShareOverride.visibility = View.VISIBLE
+            b.tvShareOverride.text = "对方看到：${Win10Tiles.formatDuration(overrideMillis)}"
         } else {
-            editShareBtn.visibility = android.view.View.VISIBLE
-            editShareBtn.text = if (overrideMillis != null) "改共享时长" else "指定共享时长"
-            editShareBtn.setOnClickListener { onEditShareTime.invoke(item) }
+            b.tvShareOverride.visibility = View.GONE
         }
     }
 
     override fun getItemCount(): Int = items.size
 
-    fun updateData(newItems: List<UsageDisplayItem>) {
-        items = newItems
-        notifyDataSetChanged()
-    }
+    /** 用 DiffUtil 局部刷新，避免整列表重建导致磁贴闪烁 */
+    fun submit(newItems: List<UsageDisplayItem>) {
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = items.size
+            override fun getNewListSize(): Int = newItems.size
+            override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean =
+                items[oldPos].packageName == newItems[newPos].packageName
 
-    private fun formatDuration(millis: Long): String {
-        val hours = TimeUnit.MILLISECONDS.toHours(millis)
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(millis) % 60
-        return when {
-            hours > 0 -> "${hours}小时${minutes}分钟"
-            minutes > 0 -> "${minutes}分钟"
-            else -> "不到1分钟"
-        }
+            override fun areContentsTheSame(oldPos: Int, newPos: Int): Boolean =
+                items[oldPos] == newItems[newPos]
+        })
+        items = newItems
+        diff.dispatchUpdatesTo(this)
     }
 }

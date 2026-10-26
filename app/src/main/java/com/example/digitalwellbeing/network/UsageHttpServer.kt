@@ -173,11 +173,8 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
     }
 
     private fun jsonResponse(json: JSONObject): Response {
-        val response = newFixedLengthResponse(
+        return newFixedLengthResponse(
             Response.Status.OK, "application/json; charset=utf-8", json.toString()
         )
-        // 允许简单的跨域访问，方便调试
-        response.addHeader("Access-Control-Allow-Origin", "*")
-        return response
     }
 }

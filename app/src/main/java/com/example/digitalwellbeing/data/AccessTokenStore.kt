@@ -43,8 +43,17 @@ object AccessTokenStore {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val saltEncoded = prefs.getString(KEY_SALT, null) ?: return false
         val storedHash = prefs.getString(KEY_HASH, null) ?: return false
-        val salt = Base64Compat.decode(saltEncoded)
-        return hash(plainToken, salt) == storedHash
+        val salt = try {
+            Base64Compat.decode(saltEncoded)
+        } catch (e: IllegalArgumentException) {
+            return false
+        }
+        // 用 MessageDigest.isEqual 做常量时间比较：普通字符串 == 会在第一个不同字符处返回，
+        // 理论上可以通过响应耗时逐字节猜出正确密码
+        return MessageDigest.isEqual(
+            hash(plainToken, salt).toByteArray(Charsets.UTF_8),
+            storedHash.toByteArray(Charsets.UTF_8)
+        )
     }
 
     private fun generateSalt(): ByteArray {

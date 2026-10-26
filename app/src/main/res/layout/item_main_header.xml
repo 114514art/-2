@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    磁贴区头部（跨两列）：
+    权限提示条 → 今日总时长宽磁贴 → 四个小磁贴快捷入口 → 状态行 → "应用"分组标题
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="4dp">
+
+    <!-- 未授权时的提示条：左侧琥珀色竖条，像 Win10 的信息栏 -->
+    <LinearLayout
+        android:id="@+id/layoutPermissionHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical"
+        android:background="@drawable/bg_tile_warning"
+        android:padding="14dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/permission_hint"
+            android:textSize="12sp"
+            android:textColor="@color/hyperos_warning_text"
+            android:lineSpacingExtra="2dp"
+            android:layout_marginBottom="10dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGrantPermission"
+            style="@style/Widget.Win10.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="34dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:textSize="12sp"
+            android:text="@string/grant_permission" />
+
+    </LinearLayout>
+
+    <!-- 今日总时长：Win10 宽磁贴（2×1），强调蓝底 -->
+    <FrameLayout
+        android:id="@+id/tileTotal"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tile_height_wide"
+        android:layout_marginTop="8dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="今日使用时长"
+                android:textAppearance="@style/TextAppearance.Win10.TileCaption" />
+
+            <TextView
+                android:id="@+id/tvTotalUsage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="0分钟"
+                android:textSize="34sp"
+                android:textColor="@color/miuix_white"
+                android:fontFamily="sans-serif-light"
+                android:letterSpacing="0.01"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:paddingTop="2dp"
+                tools:text="2小时13分钟" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="点按磁贴可自定义显示的数字"
+                android:textSize="11sp"
+                android:textColor="@color/tile_text_faint" />
+
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_gravity="end|bottom"
+            android:layout_margin="12dp"
+            android:alpha="0.18"
+            android:src="@drawable/ic_clock"
+            android:importantForAccessibility="no"
+            app:tint="@color/miuix_white" />
+
+    </FrameLayout>
+
+    <!-- 四个小磁贴：共享 / 访问密码 / 无障碍 / 电池白名单 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/tile_height_small"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:id="@+id/tileShare"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="6dp">
+
+                <ImageView
+                    android:id="@+id/ivShareTile"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_share"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/tvShareTile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="共享"
+                    android:textSize="11sp"
+                    android:textColor="@color/miuix_white"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/tilePassword"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="6dp">
+
+                <ImageView
+                    android:id="@+id/ivPasswordTile"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_lock"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/tvPasswordTile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="密码"
+                    android:textSize="11sp"
+                    android:textColor="@color/miuix_white"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/tileAccessibility"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="6dp">
+
+                <ImageView
+                    android:id="@+id/ivAccessibilityTile"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_accessibility"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/tvAccessibilityTile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="无障碍"
+                    android:textSize="11sp"
+                    android:textColor="@color/miuix_white"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/tileBattery"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="6dp">
+
+                <ImageView
+                    android:id="@+id/ivBatteryTile"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_battery"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/tvBatteryTile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="电池"
+                    android:textSize="11sp"
+                    android:textColor="@color/miuix_white"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </FrameLayout>
+
+    </LinearLayout>
+
+    <!-- 状态行：共享地址 / 限制配置 -->
+    <TextView
+        android:id="@+id/tvShareStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="局域网共享：未开启"
+        android:textSize="11sp"
+        android:textColor="@color/miuix_text_secondary" />
+
+    <TextView
+        android:id="@+id/tvBlockStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="应用限制：未设置"
+        android:textSize="11sp"
+        android:textColor="@color/miuix_text_secondary"
+        android:lineSpacingExtra="2dp" />
+
+    <!-- "应用"分组标题 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="2dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:layout_width="13dp"
+            android:layout_height="13dp"
+            android:layout_marginEnd="6dp"
+            android:src="@drawable/ic_apps"
+            android:importantForAccessibility="no"
+            app:tint="@color/miuix_text_secondary" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="应用"
+            android:textAppearance="@style/TextAppearance.Win10.SectionHeader" />
+
+        <TextView
+            android:id="@+id/tvAppCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="11sp"
+            android:textColor="@color/miuix_text_tertiary"
+            tools:text="共 37 个" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="没有匹配的应用"
+        android:textSize="13sp"
+        android:textColor="@color/miuix_text_tertiary"
+        android:visibility="gone" />
+
+</LinearLayout>

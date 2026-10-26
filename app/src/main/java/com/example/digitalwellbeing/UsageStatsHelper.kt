@@ -4,6 +4,7 @@ import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Process
 import android.provider.Settings
 
@@ -12,11 +13,22 @@ object UsageStatsHelper {
     /** 检查是否已获得"使用情况访问"权限 */
     fun hasUsageAccess(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val mode = appOps.unsafeCheckOpNoThrow(
-            AppOpsManager.OPSTR_GET_USAGE_STATS,
-            Process.myUid(),
-            context.packageName
-        )
+        // unsafeCheckOpNoThrow 是 API 29 才有的方法，minSdk 是 26，
+        // 直接调用在 Android 8/9 上会抛 NoSuchMethodError 直接崩，必须按版本分支
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                Process.myUid(),
+                context.packageName
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            appOps.checkOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                Process.myUid(),
+                context.packageName
+            )
+        }
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
@@ -49,9 +61,15 @@ object UsageStatsHelper {
             val pkg = event.packageName ?: continue
 
             when (event.eventType) {
+                @Suppress("DEPRECATION")
                 android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
-                    foregroundStartTimes[pkg] = event.timeStamp
+                    // 同一个应用连续两次进入前台却没有后台事件时（多窗口/事件丢失），
+                    // 保留最早的起点，避免把中间这段时间整段丢掉
+                    if (!foregroundStartTimes.containsKey(pkg)) {
+                        foregroundStartTimes[pkg] = event.timeStamp
+                    }
                 }
+                @Suppress("DEPRECATION")
                 android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND -> {
                     val start = foregroundStartTimes.remove(pkg)
                     if (start != null) {

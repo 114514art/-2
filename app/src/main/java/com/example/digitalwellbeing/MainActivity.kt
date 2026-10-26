@@ -1,31 +1,37 @@
 package com.example.digitalwellbeing
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.TextUtils
-import android.net.Uri
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import android.content.Intent
 import com.example.digitalwellbeing.data.AccessTokenStore
 import com.example.digitalwellbeing.data.BlockConfigStore
-import com.example.digitalwellbeing.data.RoleStore
+import com.example.digitalwellbeing.data.PrivacyExcludeStore
 import com.example.digitalwellbeing.data.ShareUsageOverrideStore
 import com.example.digitalwellbeing.data.TotalOverrideStore
 import com.example.digitalwellbeing.databinding.ActivityMainBinding
 import com.example.digitalwellbeing.network.ShareForegroundService
 import com.example.digitalwellbeing.network.UsageHttpServer
 import com.example.digitalwellbeing.service.AppBlockAccessibilityService
+import com.example.digitalwellbeing.ui.Win10Tiles
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,9 +39,16 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
+/**
+ * 受控方主界面（本机使用统计）。
+ *
+ * 界面结构对应 Windows 10 开始菜单：顶部标题栏 + 搜索框，下面是两列磁贴。
+ * 第一项是跨两列的"仪表盘"（总时长宽磁贴 + 四个快捷小磁贴），后面每个应用一块正方形磁贴。
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var headerAdapter: MainHeaderAdapter
     private lateinit var adapter: AppUsageAdapter
 
     // 完整的今日使用数据，用于搜索框过滤；adapter 里只放过滤后的子集
@@ -44,24 +57,57 @@ class MainActivity : AppCompatActivity() {
     // 最近一次统计到的真实总时长，供"自定义总时长"切换回真实值时使用
     private var realTotalMillis: Long = 0L
 
-    // 本地缓存的共享状态，仅用于点击按钮时立即响应 UI；
-    // 每次 onResume 都会用 ShareForegroundService.isRunning 的真实状态校正一次，
-    // 避免 Activity 重建（旋转屏幕/从后台恢复）后本地状态跟服务实际状态不一致
+    // 本地缓存的共享状态，仅用于点击磁贴时立即响应 UI；
+    // 每次 onResume 都会用 ShareForegroundService.isRunning 的真实状态校正一次
     private var isSharing = false
+
+    // 下面几个是渲染磁贴所需的状态，统一由 renderHeader() 一次性提交给 headerAdapter
+    private var permissionGranted = false
+    private var accessibilityConnected = false
+    private var batteryOptimized = false
+    private var blockStatusText = "应用限制：未设置"
+    private var shareStatusText = "局域网共享：未开启"
+    private var totalText = "0分钟"
+    private var filteredCount = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        adapter = AppUsageAdapter(
-            emptyList(),
-            onTogglePrivacyExclude = { packageName -> togglePrivacyExclude(packageName) },
-            onEditShareTime = { item -> showEditShareTimeDialog(item) }
-        )
-        binding.recyclerView.layoutManager = LinearLayoutManager(this)
-        binding.recyclerView.adapter = adapter
+        setupTileGrid()
+        setupSearch()
 
+        binding.btnSwitchRole.setOnClickListener {
+            startActivity(Intent(this, RoleSelectActivity::class.java))
+            finish()
+        }
+
+        ensureNotificationPermission()
+        scheduleHourlyWorker()
+        renderHeader()
+    }
+
+    /** 两列磁贴网格：头部占满两列，应用磁贴各占一列 */
+    private fun setupTileGrid() {
+        adapter = AppUsageAdapter { item -> showAppActionsDialog(item) }
+        headerAdapter = MainHeaderAdapter(
+            onTotalClick = { showEditTotalDialog() },
+            onGrantPermission = { UsageStatsHelper.openUsageAccessSettings(this) },
+            onTileClick = { tile -> onTileClicked(tile) }
+        )
+
+        val layoutManager = GridLayoutManager(this, 2).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int): Int =
+                    if (position < headerAdapter.itemCount) 2 else 1
+            }
+        }
+        binding.recyclerView.layoutManager = layoutManager
+        binding.recyclerView.adapter = ConcatAdapter(headerAdapter, adapter)
+    }
+
+    private fun setupSearch() {
         binding.etSearch.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -69,72 +115,91 @@ class MainActivity : AppCompatActivity() {
                 applySearchFilter(s?.toString().orEmpty())
             }
         })
-
-        binding.btnSwitchRole.setOnClickListener {
-            startActivity(Intent(this, RoleSelectActivity::class.java))
-            finish()
-        }
-
-        binding.tvTotalUsage.setOnClickListener {
-            showEditTotalDialog()
-        }
-
-        binding.btnGrantPermission.setOnClickListener {
-            UsageStatsHelper.openUsageAccessSettings(this)
-        }
-
-        binding.switchShare.setOnCheckedChangeListener { _, checked ->
-            // 只在跟当前状态不一致时才触发操作，避免 updateShareStatusUi() 里
-            // 程序化设置 isChecked 时又反过来触发一次这个监听，形成死循环
-            if (checked != isSharing) {
-                if (checked) startSharing() else stopSharing()
-            }
-        }
-
-        binding.btnSetAccessPassword.setOnClickListener {
-            showSetPasswordDialog()
-        }
-
-        binding.btnIgnoreBatteryOptimization.setOnClickListener {
-            requestIgnoreBatteryOptimizations()
-        }
-
-        binding.btnGrantAccessibility.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
-
-        scheduleHourlyWorker()
-        updateShareStatusUi()
-        updateAccessPasswordUi()
     }
 
     override fun onResume() {
         super.onResume()
-        val granted = UsageStatsHelper.hasUsageAccess(this)
-        binding.layoutPermissionHint.visibility = if (granted) android.view.View.GONE else android.view.View.VISIBLE
+        permissionGranted = UsageStatsHelper.hasUsageAccess(this)
 
         // 用服务的真实运行状态校正本地缓存的开关状态
         isSharing = ShareForegroundService.isRunning
 
-        if (granted) {
-            loadTodayUsage()
-        }
-        updateShareStatusUi()
-        updateBlockStatusUi()
         updateBatteryOptimizationUi()
-        updateAccessPasswordUi()
+        updateBlockStatusUi()
+        updateShareStatusUi()
+        updateDisplayedTotal()
+
+        if (permissionGranted) {
+            loadTodayUsage()
+        } else {
+            allUsageItems = emptyList()
+            applySearchFilter(binding.etSearch.text?.toString().orEmpty())
+        }
     }
+
+    // ==================== 磁贴交互 ====================
+
+    private fun onTileClicked(tile: MainHeaderAdapter.Tile) {
+        when (tile) {
+            MainHeaderAdapter.Tile.SHARE -> if (isSharing) stopSharing() else startSharing()
+            MainHeaderAdapter.Tile.PASSWORD -> showSetPasswordDialog()
+            MainHeaderAdapter.Tile.ACCESSIBILITY ->
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            MainHeaderAdapter.Tile.BATTERY -> requestIgnoreBatteryOptimizations()
+        }
+    }
+
+    /**
+     * 点击应用磁贴弹出操作菜单。
+     * Win10 磁贴本身不塞按钮，操作统一放在点击后的菜单里，视觉上更干净。
+     */
+    private fun showAppActionsDialog(item: UsageDisplayItem) {
+        val actions = arrayOf(
+            if (item.isPrivacyExcluded) "取消隐私排除" else "加入隐私排除",
+            if (item.shareOverrideMillis != null) "修改共享时长" else "指定共享时长"
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(item.appLabel)
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> togglePrivacyExclude(item.packageName)
+                    1 -> showEditShareTimeDialog(item)
+                }
+            }
+            .setNegativeButton("关闭", null)
+            .show()
+    }
+
+    /** 把当前所有状态一次性提交给头部磁贴区 */
+    private fun renderHeader() {
+        headerAdapter.submit(
+            MainHeaderAdapter.State(
+                totalText = totalText,
+                permissionGranted = permissionGranted,
+                shareOn = isSharing,
+                passwordSet = AccessTokenStore.hasToken(this),
+                accessibilityOn = accessibilityConnected,
+                batteryOk = batteryOptimized,
+                shareStatus = shareStatusText,
+                blockStatus = blockStatusText,
+                appCount = filteredCount,
+                empty = permissionGranted && filteredCount == 0
+            )
+        )
+    }
+
+    // ==================== 状态刷新 ====================
 
     /** 展示当前家长下发的限制配置，以及无障碍服务是否已开启，方便孩子这边核对 */
     private fun updateBlockStatusUi() {
         val config = BlockConfigStore.read(this)
         val settingsEnabled = isAccessibilityServiceEnabled()
-        val actuallyConnected = AppBlockAccessibilityService.isConnected
+        accessibilityConnected = AppBlockAccessibilityService.isConnected
 
         val parts = mutableListOf<String>()
         parts.add(
             when {
-                actuallyConnected -> "无障碍权限：已开启（服务运行中）"
+                accessibilityConnected -> "无障碍权限：已开启"
                 settingsEnabled -> "无障碍权限：设置里显示已开，但服务未连接，请去无障碍设置里关闭再重新打开一次"
                 else -> "无障碍权限：未开启"
             }
@@ -148,7 +213,8 @@ class MainActivity : AppCompatActivity() {
         if (config.blockedPackages.isEmpty() && config.dailyLimitMinutes <= 0) {
             parts.add("暂无限制设置")
         }
-        binding.tvBlockStatus.text = "应用限制：" + parts.joinToString("　")
+        blockStatusText = "应用限制：" + parts.joinToString("　")
+        renderHeader()
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
@@ -171,9 +237,11 @@ class MainActivity : AppCompatActivity() {
      * 注意：这个跳转会弹出系统级授权对话框，只能由用户手动确认，代码无法静默授予。
      */
     private fun requestIgnoreBatteryOptimizations() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
-        if (powerManager.isIgnoringBatteryOptimizations(packageName)) return
+        if (powerManager.isIgnoringBatteryOptimizations(packageName)) {
+            Toast.makeText(this, "已经在电池优化白名单里了", Toast.LENGTH_SHORT).show()
+            return
+        }
 
         val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
             data = Uri.parse("package:$packageName")
@@ -182,18 +250,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateBatteryOptimizationUi() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            binding.btnIgnoreBatteryOptimization.visibility = android.view.View.GONE
-            return
-        }
         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
-        val ignoring = powerManager.isIgnoringBatteryOptimizations(packageName)
-        binding.btnIgnoreBatteryOptimization.text = if (ignoring) {
-            "已加入电池优化白名单（限制功能更稳定）"
-        } else {
-            "加入电池优化白名单（避免限制功能被系统杀后台）"
-        }
-        binding.btnIgnoreBatteryOptimization.isEnabled = !ignoring
+        batteryOptimized = powerManager.isIgnoringBatteryOptimizations(packageName)
     }
 
     /**
@@ -205,43 +263,36 @@ class MainActivity : AppCompatActivity() {
     private fun showSetPasswordDialog() {
         val input = EditText(this).apply {
             hint = "设置一个访问密码"
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         MaterialAlertDialogBuilder(this)
             .setTitle(if (AccessTokenStore.hasToken(this)) "修改访问密码" else "设置访问密码")
-            .setMessage("查看方连接时需要输入这个密码，尤其是通过公网访问时，请务必设置一个不容易被猜到的密码。")
+            .setMessage("查看方连接时需要输入这个密码，尤其是通过公网访问时，请务必设置一个不容易被猜到的密码（至少 6 位）。")
             .setView(input)
             .setPositiveButton("保存") { _, _ ->
                 val value = input.text.toString().trim()
                 if (value.length < 6) {
-                    binding.tvAccessPasswordStatus.text = "密码至少 6 位，未保存"
+                    Toast.makeText(this, "密码至少 6 位，未保存", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 AccessTokenStore.setToken(this, value)
-                updateAccessPasswordUi()
+                renderHeader()
             }
             .setNegativeButton("取消", null)
             .show()
     }
 
-    private fun updateAccessPasswordUi() {
-        val hasToken = AccessTokenStore.hasToken(this)
-        binding.tvAccessPasswordStatus.text = if (hasToken) {
-            "访问密码：已设置"
-        } else {
-            "访问密码：未设置（开启共享前必须先设置，否则任何人都能访问）"
-        }
-        binding.btnSetAccessPassword.text = if (hasToken) "修改访问密码" else "设置访问密码"
-    }
-
     /** 开启局域网共享：启动前台服务 + 常驻通知，明确告知用户正在共享 */
     private fun startSharing() {
         if (!AccessTokenStore.hasToken(this)) {
-            binding.tvShareStatus.text = "请先设置访问密码，再开启共享"
+            Toast.makeText(this, "请先设置访问密码，再开启共享", Toast.LENGTH_SHORT).show()
             showSetPasswordDialog()
-            updateShareStatusUi() // isSharing 仍是 false，把开关状态复位，避免显示成"已开"但实际没开
             return
         }
+        // 常驻通知是"正在共享"的唯一明示，Android 13+ 必须先拿到通知权限
+        ensureNotificationPermission()
+
         ShareForegroundService.start(this)
         isSharing = true
         updateShareStatusUi()
@@ -255,12 +306,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateShareStatusUi() {
-        binding.switchShare.isChecked = isSharing
-        if (isSharing) {
+        shareStatusText = if (isSharing) {
             val ip = ShareForegroundService.getLocalIpAddress() ?: "获取失败"
-            binding.tvShareStatus.text = "局域网共享：已开启（地址 $ip:${UsageHttpServer.DEFAULT_PORT}）"
+            "局域网共享：已开启（$ip:${UsageHttpServer.DEFAULT_PORT}）"
         } else {
-            binding.tvShareStatus.text = "局域网共享：未开启"
+            "局域网共享：未开启"
+        }
+        renderHeader()
+    }
+
+    /** Android 13+ 前台服务的常驻通知需要运行时权限，否则用户看不到"正在共享"的提示 */
+    private fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            ActivityCompat.requestPermissions(
+                this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS
+            )
         }
     }
 
@@ -278,17 +342,17 @@ class MainActivity : AppCompatActivity() {
     /**
      * 切换某个 App 是否在"隐私排除名单"里。
      * 名单里的 App，具体使用时长不会出现在共享数据中；
-     * 但共享数据里会原样带上"排除了哪些 App"，对方始终能看到，不做成藏起来的版本。
+     * 但共享数据里会原样带上"排除了几个"，对方始终能看到，不做成藏起来的版本。
      */
     private fun togglePrivacyExclude(packageName: String) {
-        val current = com.example.digitalwellbeing.data.PrivacyExcludeStore.read(this).toMutableSet()
+        val current = PrivacyExcludeStore.read(this).toMutableSet()
         if (packageName in current) current.remove(packageName) else current.add(packageName)
-        com.example.digitalwellbeing.data.PrivacyExcludeStore.write(this, current)
+        PrivacyExcludeStore.write(this, current)
         loadTodayUsage()
     }
 
     /**
-     * 指定对方看到的使用时长。本机列表仍显示真实时长。
+     * 指定对方看到的使用时长。本机磁贴仍显示真实时长。
      * 例如真实用了 1 小时，填 0 小时 10 分钟后，查看方只会看到 10 分钟。
      */
     private fun showEditShareTimeDialog(item: UsageDisplayItem) {
@@ -325,7 +389,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("保存") { _, _ ->
                 val hours = etHours.text.toString().trim().toLongOrNull() ?: 0L
                 val minutes = etMinutes.text.toString().trim().toLongOrNull() ?: 0L
-                if (hours < 0 || minutes < 0 || minutes > 59) {
+                if (minutes > 59) {
                     Toast.makeText(this, "分钟请填 0–59", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
@@ -341,17 +405,20 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    /** 按应用名或包名过滤列表；空关键字时显示全部 */
+    /** 按应用名或包名过滤磁贴；空关键字时显示全部 */
     private fun applySearchFilter(query: String) {
         val keyword = query.trim().lowercase()
         val filtered = if (keyword.isEmpty()) {
             allUsageItems
         } else {
             allUsageItems.filter {
-                it.appLabel.lowercase().contains(keyword) || it.packageName.lowercase().contains(keyword)
+                it.appLabel.lowercase().contains(keyword) ||
+                    it.packageName.lowercase().contains(keyword)
             }
         }
-        adapter.updateData(filtered)
+        filteredCount = filtered.size
+        adapter.submit(filtered)
+        renderHeader()
     }
 
     /**
@@ -387,16 +454,18 @@ class MainActivity : AppCompatActivity() {
 
         MaterialAlertDialogBuilder(this)
             .setTitle("自定义今日总时长")
-            .setMessage("只修改主页上显示的总时长数字，各应用的真实统计不受影响。")
+            .setMessage("只修改主页磁贴上显示的总时长数字，各应用的真实统计不受影响。")
             .setView(container)
             .setPositiveButton("保存") { _, _ ->
                 val hours = etHours.text.toString().trim().toLongOrNull() ?: 0L
                 val minutes = etMinutes.text.toString().trim().toLongOrNull() ?: 0L
-                if (hours < 0 || minutes < 0 || minutes > 59) {
+                if (minutes > 59) {
                     Toast.makeText(this, "分钟请填 0–59", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
-                TotalOverrideStore.set(this, TimeUnit.HOURS.toMillis(hours) + TimeUnit.MINUTES.toMillis(minutes))
+                TotalOverrideStore.set(
+                    this, TimeUnit.HOURS.toMillis(hours) + TimeUnit.MINUTES.toMillis(minutes)
+                )
                 updateDisplayedTotal()
             }
             .setNeutralButton("恢复真实时长") { _, _ ->
@@ -407,18 +476,17 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    /** 根据自定义值/真实统计刷新主页大数字 */
+    /** 根据自定义值/真实统计刷新大磁贴上的总时长 */
     private fun updateDisplayedTotal() {
         val shown = TotalOverrideStore.get(this) ?: realTotalMillis
-        val hours = TimeUnit.MILLISECONDS.toHours(shown)
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(shown) % 60
-        binding.tvTotalUsage.text = if (hours > 0) "${hours}小时${minutes}分钟" else "${minutes}分钟"
+        totalText = Win10Tiles.formatTotal(shown)
+        renderHeader()
     }
 
     /** 直接从系统 API 读取"今天"的实时使用数据并展示（不依赖 Worker 是否已跑过） */
     private fun loadTodayUsage() {
         lifecycleScope.launch {
-            val (items, totalMillis) = withContext(Dispatchers.IO) {
+            val totalMillis = withContext(Dispatchers.IO) {
                 val cal = Calendar.getInstance()
                 cal.set(Calendar.HOUR_OF_DAY, 0)
                 cal.set(Calendar.MINUTE, 0)
@@ -428,9 +496,10 @@ class MainActivity : AppCompatActivity() {
                 val now = System.currentTimeMillis()
 
                 val usageMap = UsageStatsHelper.queryUsageMillis(this@MainActivity, startOfDay, now)
-                val excludedPackages = com.example.digitalwellbeing.data.PrivacyExcludeStore.read(this@MainActivity)
+                val excludedPackages = PrivacyExcludeStore.read(this@MainActivity)
                 val overrides = ShareUsageOverrideStore.read(this@MainActivity)
-                val list = usageMap.entries
+
+                allUsageItems = usageMap.entries
                     .sortedByDescending { it.value }
                     .map { (pkg, millis) ->
                         UsageDisplayItem(
@@ -442,14 +511,16 @@ class MainActivity : AppCompatActivity() {
                             shareOverrideMillis = overrides[pkg]
                         )
                     }
-                val total = usageMap.values.sum()
-                allUsageItems = list
-                realTotalMillis = total
-                list to total
+                usageMap.values.sum()
             }
 
+            realTotalMillis = totalMillis
             applySearchFilter(binding.etSearch.text?.toString().orEmpty())
             updateDisplayedTotal()
         }
+    }
+
+    companion object {
+        private const val REQ_NOTIFICATIONS = 1001
     }
 }

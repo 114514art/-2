@@ -1,43 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- KernelSU 管理器（Miuix）暗色风格配色。为了不改动 Kotlin 代码里 R.color.xxx 的引用，
-         这里保留原来的名字，只是把颜色值换成暗色方案；
-         新增的名字（miuix_ 前缀）专供新写的卡片/输入框等控件使用。 -->
+    <!--
+        Windows 10 开始菜单配色。
+        关键特征：深色底 + 纯色磁贴，磁贴是直角（无圆角）、无阴影、无渐变，
+        强调色取自 Windows 10 系统蓝 #0078D7。
+    -->
 
-    <!-- 页面背景：纯黑，跟深灰卡片形成分层 -->
-    <color name="gray_light">#000000</color>
+    <!-- 窗口背景：#1B1B1B，接近 Win10 深色开始菜单底色 -->
+    <color name="gray_light">#1B1B1B</color>
 
-    <!-- 卡片/控件背景：KernelSU 深灰卡片色 -->
-    <color name="white">#1C1C1E</color>
+    <!-- 表面/面板：比背景亮一档 -->
+    <color name="white">#242424</color>
 
-    <!-- 主文字：暗色界面用白色 -->
-    <color name="black">#FFFFFF</color>
+    <!-- 强调色：Windows 10 系统蓝 -->
+    <color name="purple_500">#0078D7</color>
+    <color name="purple_700">#106EBE</color>
 
-    <!-- 强调色：视频里开关/悬浮按钮用的系统蓝 -->
-    <color name="purple_500">#0A84FF</color>
-    <color name="purple_700">#339DFF</color>
+    <!-- 危险/警示色（限制中、错误提示），Win10 红 -->
+    <color name="block_active">#E81123</color>
 
-    <!-- 危险/警示色（限制中状态） -->
-    <color name="block_active">#FF453A</color>
-    <!-- 可操作状态用强调色，跟主题统一 -->
-    <color name="block_inactive">#0A84FF</color>
-
-    <!-- 以下是暗色主题专用色，不影响任何已有代码引用 -->
+    <!-- 文字层级 -->
     <color name="miuix_white">#FFFFFF</color>
-    <color name="miuix_text_secondary">#8E8E93</color>
-    <color name="miuix_text_tertiary">#636366</color>
-    <color name="miuix_divider">#2C2C2E</color>
-    <color name="miuix_chip_bg">#2C2C2E</color>
-    <color name="miuix_input_bg">#1C1C1E</color>
+    <color name="miuix_text_secondary">#A6A6A6</color>
+    <color name="miuix_text_tertiary">#7A7A7A</color>
 
-    <!-- 状态卡（对应视频里"工作中"的绿色卡片） -->
-    <color name="miuix_green">#30D158</color>
-    <color name="miuix_green_card">#12261A</color>
+    <!-- 警示文字：琥珀色 -->
+    <color name="hyperos_warning_text">#FFB900</color>
 
-    <!-- 权限提示条：暗色底 + 琥珀色文字 -->
-    <color name="hyperos_accent_soft_bg">#2A221A</color>
-    <color name="hyperos_text_secondary">#8E8E93</color>
-    <color name="hyperos_text_tertiary">#636366</color>
-    <color name="hyperos_divider">#2C2C2E</color>
-    <color name="hyperos_input_bg">#1C1C1E</color>
-    <color name="hyperos_warning_text">#FFD60A</color>
+    <!-- ===== Win10 磁贴配色板（取自 Windows 10 强调色集合） ===== -->
+    <color name="tile_blue">#0078D7</color>
+    <color name="tile_teal">#008272</color>
+    <color name="tile_green">#498205</color>
+    <color name="tile_orange">#CA5010</color>
+    <color name="tile_purple">#881798</color>
+    <color name="tile_steel">#2D7D9A</color>
+    <color name="tile_plum">#744DA9</color>
+    <color name="tile_magenta">#C239B3</color>
+    <color name="tile_deepblue">#005A9E</color>
+    <color name="tile_crimson">#9A0089</color>
+
+    <!-- 未激活磁贴：深灰底 + 细描边，对应 Win10 里"关闭状态"的方块 -->
+    <color name="tile_off">#2B2B2B</color>
+    <color name="tile_stroke">#3F3F3F</color>
+
+    <!-- 磁贴上的次级文字（压在彩色底上的半透明白） -->
+    <color name="tile_text_dim">#B3FFFFFF</color>
+    <color name="tile_text_faint">#80FFFFFF</color>
 </resources>

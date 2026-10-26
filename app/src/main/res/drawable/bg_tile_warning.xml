@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 提示条：深灰底 + 左侧 3dp 琥珀色竖条，像 Win10 的信息栏 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/white" />
+        </shape>
+    </item>
+    <item android:width="3dp" android:gravity="left">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/hyperos_warning_text" />
+        </shape>
+    </item>
+</layer-list>

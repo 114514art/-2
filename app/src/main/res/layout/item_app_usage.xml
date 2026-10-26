@@ -1,95 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    应用磁贴：Win10 中号磁贴（正方形）。
+    布局遵循 Win10 磁贴的排版习惯——图标在左上，文字压在下沿。
+    磁贴底色由 AppUsageAdapter 按包名从强调色板里取，保证同一个应用颜色稳定。
+-->
+<com.example.digitalwellbeing.ui.SquareFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:background="@drawable/bg_card_rounded"
-    android:layout_marginBottom="10dp"
-    android:paddingHorizontal="18dp"
-    android:paddingVertical="14dp">
-
-    <ImageView
-        android:id="@+id/ivAppIcon"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_marginEnd="14dp"
-        android:src="@mipmap/ic_launcher"
-        tools:ignore="ContentDescription" />
+    android:layout_margin="@dimen/tile_gap"
+    android:clickable="true"
+    android:focusable="true">
 
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:orientation="vertical"
-        android:layout_marginEnd="8dp">
+        android:padding="14dp">
+
+        <ImageView
+            android:id="@+id/ivAppIcon"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:src="@mipmap/ic_launcher"
+            android:importantForAccessibility="no" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
         <TextView
             android:id="@+id/tvAppLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="16sp"
-            android:textStyle="bold"
+            android:textSize="13sp"
             android:textColor="@color/miuix_white"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:lineSpacingExtra="1dp"
             tools:text="微信" />
 
         <TextView
             android:id="@+id/tvUsageTime"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="13sp"
-            android:textColor="@color/miuix_text_secondary"
             android:layout_marginTop="2dp"
+            android:textSize="18sp"
+            android:textColor="@color/miuix_white"
+            android:fontFamily="sans-serif-light"
+            android:maxLines="1"
+            android:ellipsize="end"
             tools:text="1小时23分钟" />
 
         <TextView
             android:id="@+id/tvShareOverride"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:textColor="@color/hyperos_warning_text"
-            android:visibility="gone"
             android:layout_marginTop="2dp"
+            android:textSize="11sp"
+            android:textColor="@color/hyperos_warning_text"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:visibility="gone"
             tools:text="对方看到：10分钟"
             tools:visibility="visible" />
+
     </LinearLayout>
 
-    <LinearLayout
+    <!-- 状态角标：已限制 / 已排除 -->
+    <TextView
+        android:id="@+id/tvTileBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="end">
+        android:layout_gravity="top|end"
+        android:layout_margin="10dp"
+        android:textSize="11sp"
+        android:textColor="@color/miuix_white"
+        android:visibility="gone"
+        tools:text="已限制"
+        tools:visibility="visible" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnToggleBlock"
-            style="@style/Widget.HyperOS.Button.Chip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            tools:text="限制"
-            tools:visibility="visible" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTogglePrivacyExclude"
-            style="@style/Widget.HyperOS.Button.Chip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:visibility="gone"
-            tools:text="隐私排除"
-            tools:visibility="visible" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnEditShareTime"
-            style="@style/Widget.HyperOS.Button.Chip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/hyperos_warning_text"
-            android:visibility="gone"
-            tools:text="指定共享时长"
-            tools:visibility="visible" />
-    </LinearLayout>
-
-</LinearLayout>
+</com.example.digitalwellbeing.ui.SquareFrameLayout>

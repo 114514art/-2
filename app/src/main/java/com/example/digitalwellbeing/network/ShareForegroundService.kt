@@ -7,15 +7,14 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.net.wifi.WifiManager
-import android.os.Build
 import android.os.IBinder
+import android.util.Log
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import com.example.digitalwellbeing.MainActivity
 import com.example.digitalwellbeing.R
 import java.net.Inet4Address
 import java.net.NetworkInterface
-import java.util.Locale
 
 /**
  * 共享期间常驻的前台服务：
@@ -29,10 +28,35 @@ class ShareForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIFICATION_ID, buildNotification())
+        // 前台服务启动失败（比如 Android 14 的后台启动限制）不能把进程直接崩掉，
+        // 否则用户看到的是"点了共享，App 闪退"，完全不知道发生了什么
+        try {
+            startForeground(NOTIFICATION_ID, buildNotification())
+        } catch (e: Exception) {
+            Log.e(TAG, "startForeground 失败", e)
+            isRunning = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         if (httpServer == null) {
-            httpServer = UsageHttpServer(applicationContext).also { it.start() }
+            // NanoHTTPD.start() 会抛 IOException（端口被占用是最常见的情况），
+            // 不捕获的话点"共享"直接崩溃，而且用户完全不知道是端口冲突
+            try {
+                httpServer = UsageHttpServer(applicationContext).also { it.start() }
+            } catch (e: Exception) {
+                Log.e(TAG, "局域网服务启动失败（端口 ${UsageHttpServer.DEFAULT_PORT} 可能被占用）", e)
+                httpServer = null
+                isRunning = false
+                Toast.makeText(
+                    this,
+                    "共享启动失败：端口 ${UsageHttpServer.DEFAULT_PORT} 可能被其他程序占用",
+                    Toast.LENGTH_LONG
+                ).show()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
         }
 
         isRunning = true
@@ -40,7 +64,11 @@ class ShareForegroundService : Service() {
     }
 
     override fun onDestroy() {
-        httpServer?.stop()
+        try {
+            httpServer?.stop()
+        } catch (e: Exception) {
+            Log.e(TAG, "关闭局域网服务时出错", e)
+        }
         httpServer = null
         isRunning = false
         super.onDestroy()
@@ -55,28 +83,30 @@ class ShareForegroundService : Service() {
             PendingIntent.FLAG_IMMUTABLE
         )
 
-        val ip = Companion.getLocalIpAddress() ?: "未知"
+        val ip = getLocalIpAddress() ?: "未知"
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("正在共享手机使用数据")
             .setContentText("局域网地址：$ip:${UsageHttpServer.DEFAULT_PORT}　点击返回 App 关闭共享")
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            // 通知栏小图标必须是纯白单色，原来用的 ic_launcher_foreground 带颜色，
+            // 系统只会取 alpha 通道，最后显示成一坨白色圆块
+            .setSmallIcon(R.drawable.ic_stat_share)
             .setOngoing(true) // 不可被手动划掉，只能在 App 内关闭
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(openAppIntent)
             .build()
     }
 
     private fun createChannelIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = getSystemService(NotificationManager::class.java)
-            val channel = NotificationChannel(
-                CHANNEL_ID, "局域网共享状态", NotificationManager.IMPORTANCE_LOW
-            )
-            manager.createNotificationChannel(channel)
-        }
+        val manager = getSystemService(NotificationManager::class.java)
+        val channel = NotificationChannel(
+            CHANNEL_ID, "局域网共享状态", NotificationManager.IMPORTANCE_LOW
+        )
+        manager.createNotificationChannel(channel)
     }
 
     companion object {
+        private const val TAG = "ShareService"
         private const val CHANNEL_ID = "share_status_channel"
         private const val NOTIFICATION_ID = 1001
 
@@ -91,12 +121,8 @@ class ShareForegroundService : Service() {
             private set
 
         fun start(context: Context) {
-            val intent = Intent(context, ShareForegroundService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+            // minSdk 26，startForegroundService 一定可用
+            context.startForegroundService(Intent(context, ShareForegroundService::class.java))
         }
 
         fun stop(context: Context) {
@@ -106,7 +132,7 @@ class ShareForegroundService : Service() {
         /** 获取当前 WiFi 局域网 IP 地址，用于显示给用户告知对方 */
         fun getLocalIpAddress(): String? {
             try {
-                val interfaces = NetworkInterface.getNetworkInterfaces()
+                val interfaces = NetworkInterface.getNetworkInterfaces() ?: return null
                 while (interfaces.hasMoreElements()) {
                     val iface = interfaces.nextElement()
                     val addresses = iface.inetAddresses
@@ -121,7 +147,7 @@ class ShareForegroundService : Service() {
                     }
                 }
             } catch (e: Exception) {
-                // 获取失败时忽略，交给上层显示"未知"
+                Log.e(TAG, "获取局域网 IP 失败", e)
             }
             return null
         }

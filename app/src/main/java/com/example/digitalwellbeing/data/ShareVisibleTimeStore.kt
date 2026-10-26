@@ -52,6 +52,7 @@ object ShareVisibleTimeStore {
     fun formatMinute(minuteOfDay: Int): String {
         val h = minuteOfDay / 60
         val m = minuteOfDay % 60
-        return String.format("%02d:%02d", h, m)
+        // 显式指定 Locale.ROOT，避免阿拉伯语等区域把数字替换成当地数字
+        return String.format(java.util.Locale.ROOT, "%02d:%02d", h, m)
     }
 }
