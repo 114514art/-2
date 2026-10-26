@@ -46,4 +46,19 @@
     <!-- 磁贴上的次级文字（压在彩色底上的半透明白） -->
     <color name="tile_text_dim">#B3FFFFFF</color>
     <color name="tile_text_faint">#80FFFFFF</color>
+
+    <!--
+        ===== 旧版本兼容色 =====
+        新版本已经删掉了这些颜色对应的旧 drawable（bg_card_green / bg_search_bar 等），
+        但如果仓库里还残留着那些旧文件（GitHub 网页上传只覆盖不删除），AAPT 会报
+        "resource color/xxx not found" 直接构建失败。
+        保留这几个颜色名，可以让"旧文件残留 + 新资源"的组合也能编译通过。
+        把仓库里残留的旧 drawable 删掉之后，这一段可以整段移除。
+    -->
+    <color name="hyperos_accent_soft_bg">#2B2B2B</color>
+    <color name="hyperos_input_bg">#00000000</color>
+    <color name="hyperos_divider">#3A3A3A</color>
+    <color name="miuix_green">#107C10</color>
+    <color name="miuix_green_card">#107C10</color>
+    <color name="miuix_input_bg">#00000000</color>
 </resources>
