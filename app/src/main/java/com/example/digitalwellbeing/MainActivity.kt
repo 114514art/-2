@@ -34,6 +34,7 @@ import com.example.digitalwellbeing.service.AppBlockAccessibilityService
 import com.example.digitalwellbeing.ui.Tiles
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
@@ -105,6 +106,9 @@ class MainActivity : AppCompatActivity() {
         }
         binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.adapter = ConcatAdapter(headerAdapter, adapter)
+        // 头部高度会随权限提示/状态变化而变，关掉条目动画，避免新旧两份头部同时存在时
+        // 叠在应用卡片上（表现为"上方菜单压住下方应用"）
+        binding.recyclerView.itemAnimator = null
     }
 
     private fun setupSearch() {
@@ -129,12 +133,9 @@ class MainActivity : AppCompatActivity() {
         updateShareStatusUi()
         updateDisplayedTotal()
 
-        if (permissionGranted) {
-            loadTodayUsage()
-        } else {
-            allUsageItems = emptyList()
-            applySearchFilter(binding.etSearch.text?.toString().orEmpty())
-        }
+        // 不管权限标志怎么判，都先查一次：刚授权/刚启动时系统可能还没就绪，
+        // 查到数据就说明权限其实是通的，直接按已授权渲染
+        loadTodayUsage()
     }
 
     // ==================== 磁贴交互 ====================
@@ -483,44 +484,71 @@ class MainActivity : AppCompatActivity() {
         renderHeader()
     }
 
-    /** 直接从系统 API 读取"今天"的实时使用数据并展示（不依赖 Worker 是否已跑过） */
-    private fun loadTodayUsage() {
+    /**
+     * 直接从系统 API 读取"今天"的实时使用数据并展示（不依赖 Worker 是否已跑过）。
+     *
+     * 首次进入或刚授权时，系统统计服务可能还没返回事件，[retriesLeft] 用于稍后重试一次，
+     * 避免一进来就是"0分钟"、必须手动切走再回来才正常。
+     */
+    private fun loadTodayUsage(retriesLeft: Int = 1) {
         lifecycleScope.launch {
-            val totalMillis = withContext(Dispatchers.IO) {
-                val cal = Calendar.getInstance()
-                cal.set(Calendar.HOUR_OF_DAY, 0)
-                cal.set(Calendar.MINUTE, 0)
-                cal.set(Calendar.SECOND, 0)
-                cal.set(Calendar.MILLISECOND, 0)
-                val startOfDay = cal.timeInMillis
-                val now = System.currentTimeMillis()
+            val snapshot = withContext(Dispatchers.IO) { buildTodaySnapshot() }
 
-                val usageMap = UsageStatsHelper.queryUsageMillis(this@MainActivity, startOfDay, now)
-                val excludedPackages = PrivacyExcludeStore.read(this@MainActivity)
-                val overrides = ShareUsageOverrideStore.read(this@MainActivity)
-
-                allUsageItems = usageMap.entries
-                    .sortedByDescending { it.value }
-                    .map { (pkg, millis) ->
-                        UsageDisplayItem(
-                            packageName = pkg,
-                            appLabel = UsageStatsHelper.getAppLabel(this@MainActivity, pkg),
-                            usageMillis = millis,
-                            iconDrawable = UsageStatsHelper.getAppIcon(this@MainActivity, pkg),
-                            isPrivacyExcluded = pkg in excludedPackages,
-                            shareOverrideMillis = overrides[pkg]
-                        )
-                    }
-                usageMap.values.sum()
+            allUsageItems = snapshot.items
+            realTotalMillis = snapshot.totalMillis
+            if (snapshot.items.isNotEmpty()) {
+                // 能查到数据就说明权限实际可用，纠正可能滞后的权限标志
+                permissionGranted = true
             }
 
-            realTotalMillis = totalMillis
             applySearchFilter(binding.etSearch.text?.toString().orEmpty())
             updateDisplayedTotal()
+
+            if (snapshot.items.isEmpty() && retriesLeft > 0) {
+                delay(RETRY_DELAY_MS)
+                loadTodayUsage(retriesLeft - 1)
+            }
         }
+    }
+
+    /** 一次查询的快照，避免在 IO 线程直接改 Activity 字段 */
+    private data class TodaySnapshot(
+        val items: List<UsageDisplayItem>,
+        val totalMillis: Long
+    )
+
+    private fun buildTodaySnapshot(): TodaySnapshot {
+        val cal = Calendar.getInstance()
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        val startOfDay = cal.timeInMillis
+        val now = System.currentTimeMillis()
+
+        val usageMap = UsageStatsHelper.queryUsageMillis(this, startOfDay, now)
+        val excludedPackages = PrivacyExcludeStore.read(this)
+        val overrides = ShareUsageOverrideStore.read(this)
+
+        val items = usageMap.entries
+            .sortedByDescending { it.value }
+            .map { (pkg, millis) ->
+                UsageDisplayItem(
+                    packageName = pkg,
+                    appLabel = UsageStatsHelper.getAppLabel(this, pkg),
+                    usageMillis = millis,
+                    iconDrawable = UsageStatsHelper.getAppIcon(this, pkg),
+                    isPrivacyExcluded = pkg in excludedPackages,
+                    shareOverrideMillis = overrides[pkg]
+                )
+            }
+        return TodaySnapshot(items, usageMap.values.sum())
     }
 
     companion object {
         private const val REQ_NOTIFICATIONS = 1001
+
+        /** 首次查询为空时的重试间隔 */
+        private const val RETRY_DELAY_MS = 700L
     }
 }

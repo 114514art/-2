@@ -42,13 +42,17 @@ class MainHeaderAdapter(
 
     private var state = State()
 
+    // 第一次提交必须真正渲染一次（初始 State 与默认值相同，不能因为相等就跳过）
+    private var bound = false
+
     inner class ViewHolder(val binding: ItemMainHeaderBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemMainHeaderBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         val holder = ViewHolder(binding)
-        // 头部只有一项，禁掉复用，保证内部状态（点击态等）稳定
-        holder.setIsRecyclable(false)
+        // 注意：这里不能再调 setIsRecyclable(false)。禁用回收后 RecyclerView 在
+        // notifyItemChanged 时无法复用旧 ViewHolder，会同时保留新旧两份头部视图，
+        // 表现为"上方菜单叠在下方应用卡片上"，要滑动一下才消失。
 
         binding.tileTotal.setOnClickListener { onTotalClick() }
         binding.btnGrantPermission.setOnClickListener { onGrantPermission() }
@@ -66,7 +70,11 @@ class MainHeaderAdapter(
     override fun getItemCount(): Int = 1
 
     fun submit(newState: State) {
+        // 状态没变就不刷新：renderHeader 会被频繁调用，多余的通知会让 RecyclerView
+        // 反复重建头部，既浪费又容易出现视图重叠
+        if (bound && newState == state) return
         state = newState
+        bound = true
         notifyItemChanged(0)
     }
 

@@ -43,14 +43,33 @@ object UsageStatsHelper {
      * 查询 [startTime, endTime) 区间内，每个应用的前台使用时长（毫秒）。
      * 返回 Map<包名, 使用时长毫秒>，过滤掉时长为 0 的应用。
      *
-     * 注意：这里没有用 queryUsageStats（INTERVAL_BEST），因为那个接口在查询范围
-     * 小于系统内部统计"桶"的粒度时，会把整个桶的时长算进来，导致时长明显偏大、
-     * 不准确。改用 queryEvents 逐条读取"切到前台/切到后台"事件，自己精确计算每次
-     * 停留时长再累加，数字才是真实的。
+     * 优先用 queryEvents 逐条读取"切到前台/切到后台"事件自己累加，数字更准；
+     * 但刚安装、刚授权、进程刚启动这几种情况下系统可能还查不到事件（返回空），
+     * 此时退回到 queryUsageStats 的日统计，避免界面直接显示 0 分钟。
      */
     fun queryUsageMillis(context: Context, startTime: Long, endTime: Long): Map<String, Long> {
+        val fromEvents = runCatching { queryFromEvents(context, startTime, endTime) }
+            .getOrDefault(emptyMap())
+        if (fromEvents.isNotEmpty()) return fromEvents
+
+        val fromStats = runCatching { queryFromStats(context, startTime, endTime) }
+            .getOrDefault(emptyMap())
+        return fromStats
+    }
+
+    /**
+     * 用 queryEvents 精确累加。
+     *
+     * 注意：这里没有直接用 queryUsageStats（INTERVAL_BEST），因为那个接口在查询范围
+     * 小于系统内部统计"桶"的粒度时，会把整个桶的时长算进来，导致时长明显偏大。
+     */
+    private fun queryFromEvents(
+        context: Context,
+        startTime: Long,
+        endTime: Long
+    ): Map<String, Long> {
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        val events = usm.queryEvents(startTime, endTime)
+        val events = usm.queryEvents(startTime, endTime) ?: return emptyMap()
         val event = android.app.usage.UsageEvents.Event()
 
         val foregroundStartTimes = mutableMapOf<String, Long>()
@@ -91,6 +110,28 @@ object UsageStatsHelper {
             }
         }
 
+        return result.filterValues { it > 0 }
+    }
+
+    /**
+     * 兜底方案：读系统日统计。粒度粗（可能把今天之前的桶算进来），
+     * 只在事件查询拿不到数据时用，保证界面不会空白。
+     */
+    private fun queryFromStats(
+        context: Context,
+        startTime: Long,
+        endTime: Long
+    ): Map<String, Long> {
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_BEST, startTime, endTime)
+            ?: return emptyMap()
+        val result = mutableMapOf<String, Long>()
+        for (s in stats) {
+            val millis = s.totalTimeInForeground
+            if (millis > 0) {
+                result[s.packageName] = (result[s.packageName] ?: 0L) + millis
+            }
+        }
         return result.filterValues { it > 0 }
     }
 

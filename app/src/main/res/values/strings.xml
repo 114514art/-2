@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">数字健康</string>
+    <string name="app_name">局域网监控</string>
     <string name="grant_permission">开启使用情况访问权限</string>
     <string name="permission_hint">需要授权后才能读取应用使用时长，点击下方按钮前往设置</string>
-    <string name="accessibility_service_description">开启后，「数字健康」可以在共享开启期间，根据设置的应用黑名单和每日时长上限，把被限制的应用切回桌面。仅在本机主动开启局域网共享（有常驻通知）时生效，关闭共享即失效。</string>
+    <string name="accessibility_service_description">开启后，「局域网监控」可以在共享开启期间，根据设置的应用黑名单和每日时长上限，把被限制的应用切回桌面。仅在本机主动开启局域网共享（有常驻通知）时生效，关闭共享即失效。</string>
 </resources>

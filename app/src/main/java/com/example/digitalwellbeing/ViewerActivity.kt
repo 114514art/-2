@@ -48,6 +48,8 @@ class ViewerActivity : AppCompatActivity() {
         adapter = AppUsageAdapter { item -> onToggleBlockClicked(item.packageName) }
         binding.recyclerView.layoutManager = GridLayoutManager(this, 2)
         binding.recyclerView.adapter = adapter
+        // 与受控方页面一致：关掉条目动画，避免刷新时新旧卡片短暂重叠
+        binding.recyclerView.itemAnimator = null
 
         binding.btnSwitchRole.setOnClickListener {
             startActivity(android.content.Intent(this, RoleSelectActivity::class.java))
