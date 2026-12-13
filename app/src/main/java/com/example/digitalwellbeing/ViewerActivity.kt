@@ -272,17 +272,6 @@ class ViewerActivity : AppCompatActivity() {
                 val totalMillis = json.optLong("totalMillis", 0L)
                 binding.tvTotalUsage.text = Tiles.formatTotal(totalMillis)
 
-                // 对方设置的"隐私排除"：具体是哪个 App、用了多久都看不到，只能看到数量。
-                // 这里必须如实告诉查看方"数据不完整"，否则对方会误以为看到的是全部数据。
-                val excludedCount = json.optInt("privacyExcludedCount", 0)
-                if (excludedCount > 0) {
-                    binding.tvPrivacyExcludedNotice.visibility = android.view.View.VISIBLE
-                    binding.tvPrivacyExcludedNotice.text =
-                        "对方设置了隐私排除，今天有 $excludedCount 个应用不可查看"
-                } else {
-                    binding.tvPrivacyExcludedNotice.visibility = android.view.View.GONE
-                }
-
                 // 拉一下对方现有的限制配置，让磁贴状态和输入框跟对方实际情况保持一致
                 fetchBlockConfig(hostAndPort)
                 binding.etDailyLimitMinutes.setText(

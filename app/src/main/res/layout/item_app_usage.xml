@@ -56,18 +56,6 @@
             android:ellipsize="end"
             tools:text="1小时23分钟" />
 
-        <TextView
-            android:id="@+id/tvShareOverride"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-            android:textColor="?attr/colorTertiary"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:visibility="gone"
-            tools:text="对方看到：10分钟"
-            tools:visibility="visible" />
 
     </LinearLayout>
 

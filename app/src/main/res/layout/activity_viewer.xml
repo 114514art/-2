@@ -181,17 +181,6 @@
                         android:ellipsize="end"
                         tools:text="2小时13分钟" />
 
-                    <TextView
-                        android:id="@+id/tvPrivacyExcludedNotice"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_s"
-                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                        android:textColor="?attr/colorOnPrimaryContainer"
-                        android:alpha="0.8"
-                        android:visibility="gone"
-                        tools:text="对方设置了隐私排除，今天有 2 个应用不可查看"
-                        tools:visibility="visible" />
 
                 </LinearLayout>
 

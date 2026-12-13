@@ -11,7 +11,6 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.text.TextUtils
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -24,9 +23,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.digitalwellbeing.data.AccessTokenStore
 import com.example.digitalwellbeing.data.BlockConfigStore
-import com.example.digitalwellbeing.data.PrivacyExcludeStore
-import com.example.digitalwellbeing.data.ShareUsageOverrideStore
-import com.example.digitalwellbeing.data.TotalOverrideStore
 import com.example.digitalwellbeing.databinding.ActivityMainBinding
 import com.example.digitalwellbeing.network.ShareForegroundService
 import com.example.digitalwellbeing.network.UsageHttpServer
@@ -91,9 +87,8 @@ class MainActivity : AppCompatActivity() {
 
     /** 两列磁贴网格：头部占满两列，应用磁贴各占一列 */
     private fun setupTileGrid() {
-        adapter = AppUsageAdapter { item -> showAppActionsDialog(item) }
+        adapter = AppUsageAdapter()
         headerAdapter = MainHeaderAdapter(
-            onTotalClick = { showEditTotalDialog() },
             onGrantPermission = { UsageStatsHelper.openUsageAccessSettings(this) },
             onTileClick = { tile -> onTileClicked(tile) }
         )
@@ -148,27 +143,6 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             MainHeaderAdapter.Tile.BATTERY -> requestIgnoreBatteryOptimizations()
         }
-    }
-
-    /**
-     * 点击应用磁贴弹出操作菜单。
-     * Win10 磁贴本身不塞按钮，操作统一放在点击后的菜单里，视觉上更干净。
-     */
-    private fun showAppActionsDialog(item: UsageDisplayItem) {
-        val actions = arrayOf(
-            if (item.isPrivacyExcluded) "取消隐私排除" else "加入隐私排除",
-            if (item.shareOverrideMillis != null) "修改共享时长" else "指定共享时长"
-        )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(item.appLabel)
-            .setItems(actions) { _, which ->
-                when (which) {
-                    0 -> togglePrivacyExclude(item.packageName)
-                    1 -> showEditShareTimeDialog(item)
-                }
-            }
-            .setNegativeButton("关闭", null)
-            .show()
     }
 
     /** 把当前所有状态一次性提交给头部磁贴区 */
@@ -340,72 +314,6 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    /**
-     * 切换某个 App 是否在"隐私排除名单"里。
-     * 名单里的 App，具体使用时长不会出现在共享数据中；
-     * 但共享数据里会原样带上"排除了几个"，对方始终能看到，不做成藏起来的版本。
-     */
-    private fun togglePrivacyExclude(packageName: String) {
-        val current = PrivacyExcludeStore.read(this).toMutableSet()
-        if (packageName in current) current.remove(packageName) else current.add(packageName)
-        PrivacyExcludeStore.write(this, current)
-        loadTodayUsage()
-    }
-
-    /**
-     * 指定对方看到的使用时长。本机磁贴仍显示真实时长。
-     * 例如真实用了 1 小时，填 0 小时 10 分钟后，查看方只会看到 10 分钟。
-     */
-    private fun showEditShareTimeDialog(item: UsageDisplayItem) {
-        val padding = (16 * resources.displayMetrics.density).toInt()
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(padding, padding / 2, padding, 0)
-        }
-        val existing = item.shareOverrideMillis ?: item.usageMillis
-        val existingHours = TimeUnit.MILLISECONDS.toHours(existing)
-        val existingMinutes = TimeUnit.MILLISECONDS.toMinutes(existing) % 60
-
-        val etHours = EditText(this).apply {
-            hint = "小时"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setText(existingHours.toString())
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = padding / 2
-            }
-        }
-        val etMinutes = EditText(this).apply {
-            hint = "分钟"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setText(existingMinutes.toString())
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        container.addView(etHours)
-        container.addView(etMinutes)
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle("指定对方看到的时长")
-            .setMessage("「${item.appLabel}」本机真实时长不会变。对方刷新后只会看到你填的时间。")
-            .setView(container)
-            .setPositiveButton("保存") { _, _ ->
-                val hours = etHours.text.toString().trim().toLongOrNull() ?: 0L
-                val minutes = etMinutes.text.toString().trim().toLongOrNull() ?: 0L
-                if (minutes > 59) {
-                    Toast.makeText(this, "分钟请填 0–59", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val millis = TimeUnit.HOURS.toMillis(hours) + TimeUnit.MINUTES.toMillis(minutes)
-                ShareUsageOverrideStore.set(this, item.packageName, millis)
-                loadTodayUsage()
-            }
-            .setNeutralButton("恢复真实时长") { _, _ ->
-                ShareUsageOverrideStore.clear(this, item.packageName)
-                loadTodayUsage()
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
     /** 按应用名或包名过滤磁贴；空关键字时显示全部 */
     private fun applySearchFilter(query: String) {
         val keyword = query.trim().lowercase()
@@ -422,65 +330,9 @@ class MainActivity : AppCompatActivity() {
         renderHeader()
     }
 
-    /**
-     * 自定义主页上显示的"今日总时长"。只改显示数字，不影响各应用的真实统计；
-     * 「恢复真实时长」可取消自定义。
-     */
-    private fun showEditTotalDialog() {
-        val padding = (16 * resources.displayMetrics.density).toInt()
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(padding, padding / 2, padding, 0)
-        }
-        val existing = TotalOverrideStore.get(this)
-        val existingHours = existing?.let { TimeUnit.MILLISECONDS.toHours(it) } ?: 0L
-        val existingMinutes = existing?.let { TimeUnit.MILLISECONDS.toMinutes(it) % 60 } ?: 0L
-
-        val etHours = EditText(this).apply {
-            hint = "小时"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setText(existingHours.toString())
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = padding / 2
-            }
-        }
-        val etMinutes = EditText(this).apply {
-            hint = "分钟"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setText(existingMinutes.toString())
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        container.addView(etHours)
-        container.addView(etMinutes)
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle("自定义今日总时长")
-            .setMessage("只修改主页磁贴上显示的总时长数字，各应用的真实统计不受影响。")
-            .setView(container)
-            .setPositiveButton("保存") { _, _ ->
-                val hours = etHours.text.toString().trim().toLongOrNull() ?: 0L
-                val minutes = etMinutes.text.toString().trim().toLongOrNull() ?: 0L
-                if (minutes > 59) {
-                    Toast.makeText(this, "分钟请填 0–59", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                TotalOverrideStore.set(
-                    this, TimeUnit.HOURS.toMillis(hours) + TimeUnit.MINUTES.toMillis(minutes)
-                )
-                updateDisplayedTotal()
-            }
-            .setNeutralButton("恢复真实时长") { _, _ ->
-                TotalOverrideStore.clear(this)
-                updateDisplayedTotal()
-            }
-            .setNegativeButton("取消", null)
-            .show()
-    }
-
-    /** 根据自定义值/真实统计刷新大磁贴上的总时长 */
+    /** 刷新主卡片上的今日总时长（只显示真实统计） */
     private fun updateDisplayedTotal() {
-        val shown = TotalOverrideStore.get(this) ?: realTotalMillis
-        totalText = Tiles.formatTotal(shown)
+        totalText = Tiles.formatTotal(realTotalMillis)
         renderHeader()
     }
 
@@ -527,8 +379,6 @@ class MainActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
 
         val usageMap = UsageStatsHelper.queryUsageMillis(this, startOfDay, now)
-        val excludedPackages = PrivacyExcludeStore.read(this)
-        val overrides = ShareUsageOverrideStore.read(this)
 
         val items = usageMap.entries
             .sortedByDescending { it.value }
@@ -537,9 +387,7 @@ class MainActivity : AppCompatActivity() {
                     packageName = pkg,
                     appLabel = UsageStatsHelper.getAppLabel(this, pkg),
                     usageMillis = millis,
-                    iconDrawable = UsageStatsHelper.getAppIcon(this, pkg),
-                    isPrivacyExcluded = pkg in excludedPackages,
-                    shareOverrideMillis = overrides[pkg]
+                    iconDrawable = UsageStatsHelper.getAppIcon(this, pkg)
                 )
             }
         return TodaySnapshot(items, usageMap.values.sum())

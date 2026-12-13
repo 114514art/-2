@@ -8,7 +8,6 @@ import android.util.Base64
 import com.example.digitalwellbeing.UsageStatsHelper
 import com.example.digitalwellbeing.data.AccessTokenStore
 import com.example.digitalwellbeing.data.BlockConfigStore
-import com.example.digitalwellbeing.data.ShareUsageOverrideStore
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
@@ -115,15 +114,11 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
         }
 
         val usageMap = UsageStatsHelper.queryUsageMillis(context, startOfDay, now)
-        val excludedPackages = com.example.digitalwellbeing.data.PrivacyExcludeStore.read(context)
-        val overrides = ShareUsageOverrideStore.read(context)
         val appsArray = JSONArray()
         var total = 0L
 
         usageMap.entries
-            .filter { it.key !in excludedPackages } // 隐私排除名单里的 App，具体时长不上报
-            .map { (pkg, millis) -> pkg to (overrides[pkg] ?: millis) }
-            .sortedByDescending { it.second }
+            .sortedByDescending { it.value }
             .forEach { (pkg, millis) ->
                 val appJson = JSONObject()
                 appJson.put("packageName", pkg)
@@ -143,10 +138,6 @@ class UsageHttpServer(private val context: Context, port: Int = DEFAULT_PORT) : 
         json.put("apps", appsArray)
         json.put("totalMillis", total)
         json.put("deviceTime", now)
-
-        // 透明公开：\"今天有几个 App 被排除了\"必须让查看方看得到，但具体是哪几个不再透出。
-        val excludedCount = excludedPackages.count { it in usageMap }
-        json.put("privacyExcludedCount", excludedCount)
 
         return jsonResponse(json)
     }

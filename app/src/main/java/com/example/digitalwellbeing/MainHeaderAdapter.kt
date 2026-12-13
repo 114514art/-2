@@ -19,7 +19,6 @@ import com.example.digitalwellbeing.ui.Tiles
  * 状态通过 [State] 一次性提交，界面只负责渲染。
  */
 class MainHeaderAdapter(
-    private val onTotalClick: () -> Unit,
     private val onGrantPermission: () -> Unit,
     private val onTileClick: (Tile) -> Unit
 ) : RecyclerView.Adapter<MainHeaderAdapter.ViewHolder>() {
@@ -54,7 +53,6 @@ class MainHeaderAdapter(
         // notifyItemChanged 时无法复用旧 ViewHolder，会同时保留新旧两份头部视图，
         // 表现为"上方菜单叠在下方应用卡片上"，要滑动一下才消失。
 
-        binding.tileTotal.setOnClickListener { onTotalClick() }
         binding.btnGrantPermission.setOnClickListener { onGrantPermission() }
         binding.tileShare.setOnClickListener { onTileClick(Tile.SHARE) }
         binding.tilePassword.setOnClickListener { onTileClick(Tile.PASSWORD) }
