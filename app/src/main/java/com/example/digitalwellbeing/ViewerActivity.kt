@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import com.example.digitalwellbeing.data.ViewerConnectionStore
 import com.example.digitalwellbeing.databinding.ActivityViewerBinding
 import com.example.digitalwellbeing.network.UsageHttpServer
-import com.example.digitalwellbeing.ui.Win10Tiles
+import com.example.digitalwellbeing.ui.Tiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,10 +44,6 @@ class ViewerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityViewerBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        // 总时长用 Win10 强调蓝宽磁贴
-        binding.tileTotal.background =
-            Win10Tiles.filledTile(this, ContextCompat.getColor(this, R.color.purple_500))
 
         adapter = AppUsageAdapter { item -> onToggleBlockClicked(item.packageName) }
         binding.recyclerView.layoutManager = GridLayoutManager(this, 2)
@@ -272,7 +268,7 @@ class ViewerActivity : AppCompatActivity() {
                 currentUsageItems = items
 
                 val totalMillis = json.optLong("totalMillis", 0L)
-                binding.tvTotalUsage.text = Win10Tiles.formatTotal(totalMillis)
+                binding.tvTotalUsage.text = Tiles.formatTotal(totalMillis)
 
                 // 对方设置的"隐私排除"：具体是哪个 App、用了多久都看不到，只能看到数量。
                 // 这里必须如实告诉查看方"数据不完整"，否则对方会误以为看到的是全部数据。

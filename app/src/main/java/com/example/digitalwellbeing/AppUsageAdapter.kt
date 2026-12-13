@@ -1,20 +1,22 @@
 package com.example.digitalwellbeing
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.example.digitalwellbeing.databinding.ItemAppUsageBinding
-import com.example.digitalwellbeing.ui.Win10Tiles
+import com.example.digitalwellbeing.ui.Tiles
+import com.google.android.material.R as MaterialR
 
 /**
- * 应用磁贴列表（两列正方形磁贴）。
+ * 应用卡片列表（两列正方形卡片）。
  *
- * 磁贴底色按包名从 Win10 强调色板里稳定取值；点击整块磁贴由外部弹操作菜单，
- * 磁贴内部不再塞按钮——这是 Win10 磁贴的做法，磁贴上只放信息和状态角标。
+ * 卡片底色按包名从色调容器里稳定取值；点击整块卡片由外部弹操作菜单，
+ * 卡片内部不再塞按钮，只放信息和状态角标。
  *
- * @param onItemClick 点击磁贴的回调
+ * @param onItemClick 点击卡片的回调
  */
 class AppUsageAdapter(
     private val onItemClick: (UsageDisplayItem) -> Unit
@@ -39,13 +41,11 @@ class AppUsageAdapter(
         val b = holder.binding
         val context = b.root.context
 
-        // 磁贴底色：同一个包名永远同一个颜色
-        b.root.background = Win10Tiles.filledTile(
-            context, Win10Tiles.colorForKey(context, item.packageName)
-        )
+        // 卡片底色：同一个包名永远同一个色调容器
+        b.root.setCardBackgroundColor(Tiles.containerFor(context, item.packageName))
 
         b.tvAppLabel.text = item.appLabel
-        b.tvUsageTime.text = Win10Tiles.formatDuration(item.usageMillis)
+        b.tvUsageTime.text = Tiles.formatDuration(item.usageMillis)
 
         when {
             item.iconBitmap != null -> b.ivAppIcon.setImageBitmap(item.iconBitmap)
@@ -58,10 +58,22 @@ class AppUsageAdapter(
             item.isBlocked -> {
                 b.tvTileBadge.visibility = View.VISIBLE
                 b.tvTileBadge.text = "已限制"
+                b.tvTileBadge.backgroundTintList = ColorStateList.valueOf(
+                    Tiles.themeColor(context, MaterialR.attr.colorErrorContainer)
+                )
+                b.tvTileBadge.setTextColor(
+                    Tiles.themeColor(context, MaterialR.attr.colorOnErrorContainer)
+                )
             }
             item.isPrivacyExcluded -> {
                 b.tvTileBadge.visibility = View.VISIBLE
                 b.tvTileBadge.text = "已排除"
+                b.tvTileBadge.backgroundTintList = ColorStateList.valueOf(
+                    Tiles.themeColor(context, MaterialR.attr.colorTertiaryContainer)
+                )
+                b.tvTileBadge.setTextColor(
+                    Tiles.themeColor(context, MaterialR.attr.colorOnTertiaryContainer)
+                )
             }
             else -> b.tvTileBadge.visibility = View.GONE
         }
@@ -70,7 +82,7 @@ class AppUsageAdapter(
         val overrideMillis = item.shareOverrideMillis
         if (overrideMillis != null) {
             b.tvShareOverride.visibility = View.VISIBLE
-            b.tvShareOverride.text = "对方看到：${Win10Tiles.formatDuration(overrideMillis)}"
+            b.tvShareOverride.text = "对方看到：${Tiles.formatDuration(overrideMillis)}"
         } else {
             b.tvShareOverride.visibility = View.GONE
         }
@@ -78,7 +90,7 @@ class AppUsageAdapter(
 
     override fun getItemCount(): Int = items.size
 
-    /** 用 DiffUtil 局部刷新，避免整列表重建导致磁贴闪烁 */
+    /** 用 DiffUtil 局部刷新，避免整列表重建导致卡片闪烁 */
     fun submit(newItems: List<UsageDisplayItem>) {
         val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
             override fun getOldListSize(): Int = items.size

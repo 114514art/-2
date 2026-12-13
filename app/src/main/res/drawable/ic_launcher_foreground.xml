@@ -1,3 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    启动图标前景：2×2 磁贴 + 左上角时钟指针。
+    安全区 21..87（66dp），四周留白给各厂商的图标裁切。
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -5,9 +10,21 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,24m-30,0a30,30 0,1 1,60 0a30,30 0,1 1,-60 0" />
+        android:pathData="M29,21h14a8,8 0 0,1 8,8v14a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-14a8,8 0 0,1 8,-8z" />
     <path
-        android:fillColor="#6650a4"
-        android:pathData="M54,54 L54,34 L58,34 L58,50 L70,50 L70,54 Z"
-        android:translateY="24" />
+        android:fillColor="#8CFFFFFF"
+        android:pathData="M65,21h14a8,8 0 0,1 8,8v14a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-14a8,8 0 0,1 8,-8z" />
+    <path
+        android:fillColor="#8CFFFFFF"
+        android:pathData="M29,57h14a8,8 0 0,1 8,8v14a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-14a8,8 0 0,1 8,-8z" />
+    <path
+        android:fillColor="#4DFFFFFF"
+        android:pathData="M65,57h14a8,8 0 0,1 8,8v14a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-14a8,8 0 0,1 8,-8z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF005662"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M36,28v8l6.5,3.5" />
 </vector>

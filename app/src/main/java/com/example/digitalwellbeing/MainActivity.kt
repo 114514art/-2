@@ -31,7 +31,7 @@ import com.example.digitalwellbeing.databinding.ActivityMainBinding
 import com.example.digitalwellbeing.network.ShareForegroundService
 import com.example.digitalwellbeing.network.UsageHttpServer
 import com.example.digitalwellbeing.service.AppBlockAccessibilityService
-import com.example.digitalwellbeing.ui.Win10Tiles
+import com.example.digitalwellbeing.ui.Tiles
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -479,7 +479,7 @@ class MainActivity : AppCompatActivity() {
     /** 根据自定义值/真实统计刷新大磁贴上的总时长 */
     private fun updateDisplayedTotal() {
         val shown = TotalOverrideStore.get(this) ?: realTotalMillis
-        totalText = Win10Tiles.formatTotal(shown)
+        totalText = Tiles.formatTotal(shown)
         renderHeader()
     }
 

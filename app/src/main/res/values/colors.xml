@@ -1,64 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Material You 浅色配色（种子色：青绿 #006874）。
+    Android 12+ 会被 DynamicColors 的动态取色覆盖；这里是无动态色设备上的回退值。
+    夜间对应值在 values-night/colors.xml。
+-->
 <resources>
-    <!--
-        Windows 10 开始菜单配色。
-        关键特征：深色底 + 纯色磁贴，磁贴是直角（无圆角）、无阴影、无渐变，
-        强调色取自 Windows 10 系统蓝 #0078D7。
-    -->
 
-    <!-- 窗口背景：#1B1B1B，接近 Win10 深色开始菜单底色 -->
-    <color name="gray_light">#1B1B1B</color>
+    <!-- 主色 -->
+    <color name="md_primary">#006874</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#97F0FF</color>
+    <color name="md_on_primary_container">#001F24</color>
 
-    <!-- 表面/面板：比背景亮一档 -->
-    <color name="white">#242424</color>
+    <!-- 次色 -->
+    <color name="md_secondary">#4A6265</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#CDE7EA</color>
+    <color name="md_on_secondary_container">#051F22</color>
 
-    <!-- 强调色：Windows 10 系统蓝 -->
-    <color name="purple_500">#0078D7</color>
-    <color name="purple_700">#106EBE</color>
+    <!-- 第三色 -->
+    <color name="md_tertiary">#525E7D</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+    <color name="md_tertiary_container">#D9E2FF</color>
+    <color name="md_on_tertiary_container">#0C1B36</color>
 
-    <!-- 危险/警示色（限制中、错误提示），Win10 红 -->
-    <color name="block_active">#E81123</color>
+    <!-- 错误 / 限制 -->
+    <color name="md_error">#BA1A1A</color>
+    <color name="md_on_error">#FFFFFF</color>
+    <color name="md_error_container">#FFDAD6</color>
+    <color name="md_on_error_container">#410002</color>
 
-    <!-- 文字层级 -->
-    <color name="miuix_white">#FFFFFF</color>
-    <color name="miuix_text_secondary">#A6A6A6</color>
-    <color name="miuix_text_tertiary">#7A7A7A</color>
+    <!-- 背景与表面 -->
+    <color name="md_background">#FAFDFD</color>
+    <color name="md_on_background">#191C1D</color>
+    <color name="md_surface">#FAFDFD</color>
+    <color name="md_on_surface">#191C1D</color>
+    <color name="md_surface_variant">#DBE4E6</color>
+    <color name="md_on_surface_variant">#3F484A</color>
 
-    <!-- 警示文字：琥珀色 -->
-    <color name="hyperos_warning_text">#FFB900</color>
+    <color name="md_surface_container_lowest">#FFFFFF</color>
+    <color name="md_surface_container_low">#F4F7F8</color>
+    <color name="md_surface_container">#EEF1F2</color>
+    <color name="md_surface_container_high">#E8EBEC</color>
+    <color name="md_surface_container_highest">#E3E6E7</color>
 
-    <!-- ===== Win10 磁贴配色板（取自 Windows 10 强调色集合） ===== -->
-    <color name="tile_blue">#0078D7</color>
-    <color name="tile_teal">#008272</color>
-    <color name="tile_green">#498205</color>
-    <color name="tile_orange">#CA5010</color>
-    <color name="tile_purple">#881798</color>
-    <color name="tile_steel">#2D7D9A</color>
-    <color name="tile_plum">#744DA9</color>
-    <color name="tile_magenta">#C239B3</color>
-    <color name="tile_deepblue">#005A9E</color>
-    <color name="tile_crimson">#9A0089</color>
+    <color name="md_outline">#6F797B</color>
+    <color name="md_outline_variant">#BFC8CA</color>
+    <color name="md_inverse_surface">#2E3132</color>
+    <color name="md_inverse_on_surface">#EFF1F1</color>
 
-    <!-- 未激活磁贴：深灰底 + 细描边，对应 Win10 里"关闭状态"的方块 -->
-    <color name="tile_off">#2B2B2B</color>
-    <color name="tile_stroke">#3F3F3F</color>
+    <!-- 启动图标底色 -->
+    <color name="launcher_background">#006874</color>
 
-    <!-- 磁贴上的次级文字（压在彩色底上的半透明白） -->
-    <color name="tile_text_dim">#B3FFFFFF</color>
-    <color name="tile_text_faint">#80FFFFFF</color>
-
-    <!--
-        ===== 旧版本兼容色 =====
-        新版本已经删掉了这些颜色对应的旧 drawable（bg_card_green / bg_search_bar 等），
-        但如果仓库里还残留着那些旧文件（GitHub 网页上传只覆盖不删除），AAPT 会报
-        "resource color/xxx not found" 直接构建失败。
-        保留这几个颜色名，可以让"旧文件残留 + 新资源"的组合也能编译通过。
-        把仓库里残留的旧 drawable 删掉之后，这一段可以整段移除。
-    -->
-    <color name="hyperos_accent_soft_bg">#2B2B2B</color>
-    <color name="hyperos_input_bg">#00000000</color>
-    <color name="hyperos_divider">#3A3A3A</color>
-    <color name="miuix_green">#107C10</color>
-    <color name="miuix_green_card">#107C10</color>
-    <color name="miuix_input_bg">#00000000</color>
 </resources>

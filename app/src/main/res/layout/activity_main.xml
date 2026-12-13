@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    受控方主页 —— Windows 10 开始菜单布局。
-    顶部是标题栏 + 搜索框（固定），下面整块是磁贴区（可滚动）。
-    磁贴区用 RecyclerView + ConcatAdapter：第一项是宽磁贴仪表盘（跨两列），
-    后面是两列正方形应用磁贴。
+    受控方主页：顶部标题栏 + 搜索框（固定），下面整块是可滚动的卡片区。
+    卡片区用 RecyclerView + ConcatAdapter：第一项是头部（跨两列），后面是两列正方形应用卡片。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -11,80 +9,76 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- 标题栏：左侧强调色竖条 + 应用名，右侧"切换身份" -->
+    <!-- 顶部栏：标题 + 切换身份 -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="64dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="16dp">
-
-        <View
-            android:layout_width="3dp"
-            android:layout_height="20dp"
-            android:layout_marginEnd="10dp"
-            android:background="@color/purple_500" />
+        android:paddingHorizontal="@dimen/space_l">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/app_name"
-            android:textSize="20sp"
-            android:textColor="@color/miuix_white"
-            android:fontFamily="sans-serif-light"
-            android:letterSpacing="0.04" />
+            android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall"
+            android:textColor="?attr/colorOnSurface" />
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSwitchRole"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="切换身份"
-            android:textSize="12sp"
-            android:textColor="@color/miuix_text_secondary"
-            android:background="@drawable/bg_chip_win10"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="6dp"
-            android:clickable="true"
-            android:focusable="true" />
+            android:textSize="13sp"
+            app:icon="@drawable/ic_swap_role"
+            app:iconSize="18dp" />
 
     </LinearLayout>
 
-    <!-- 搜索框：Win10 直角描边样式，常驻在标题栏下方 -->
-    <LinearLayout
+    <!-- 搜索框：胶囊形表面容器 -->
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.DW.Card"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="8dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="@drawable/bg_input_win10"
-        android:paddingHorizontal="10dp">
+        android:layout_height="48dp"
+        android:layout_marginHorizontal="@dimen/space_l"
+        android:layout_marginBottom="@dimen/space_s"
+        app:cardCornerRadius="24dp"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh">
 
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_marginEnd="8dp"
-            android:src="@drawable/ic_search"
-            android:importantForAccessibility="no"
-            app:tint="@color/miuix_text_secondary" />
-
-        <EditText
-            android:id="@+id/etSearch"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@null"
-            android:hint="搜索应用"
-            android:textSize="14sp"
-            android:textColor="@color/miuix_white"
-            android:textColorHint="@color/miuix_text_tertiary"
-            android:inputType="text"
-            android:imeOptions="actionSearch"
-            android:maxLines="1"
-            android:importantForAutofill="no" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="@dimen/space_l">
 
-    </LinearLayout>
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="@dimen/space_m"
+                android:src="@drawable/ic_search"
+                android:importantForAccessibility="no"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <EditText
+                android:id="@+id/etSearch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="搜索应用"
+                android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:inputType="text"
+                android:imeOptions="actionSearch"
+                android:maxLines="1"
+                android:importantForAutofill="no" />
+
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerView"
@@ -92,8 +86,8 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingHorizontal="12dp"
-        android:paddingBottom="16dp"
+        android:paddingHorizontal="@dimen/space_m"
+        android:paddingBottom="@dimen/space_l"
         android:scrollbars="none" />
 
 </LinearLayout>

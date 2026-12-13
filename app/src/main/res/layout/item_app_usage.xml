@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    应用磁贴：Win10 中号磁贴（正方形）。
-    布局遵循 Win10 磁贴的排版习惯——图标在左上，文字压在下沿。
-    磁贴底色由 AppUsageAdapter 按包名从强调色板里取，保证同一个应用颜色稳定。
+    应用卡片：Material You 圆角卡片（正方形）。
+    底色由 AppUsageAdapter 按包名从色调容器里稳定取值，同一个应用每次颜色一致。
+    卡片上只放信息与状态角标，整块可点。
 -->
-<com.example.digitalwellbeing.ui.SquareFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.example.digitalwellbeing.ui.SquareCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cardApp"
+    style="@style/Widget.DW.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="@dimen/tile_gap"
@@ -20,8 +24,8 @@
 
         <ImageView
             android:id="@+id/ivAppIcon"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:src="@mipmap/ic_launcher"
             android:importantForAccessibility="no" />
 
@@ -34,8 +38,8 @@
             android:id="@+id/tvAppLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="13sp"
-            android:textColor="@color/miuix_white"
+            android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
+            android:textColor="?attr/colorOnSurface"
             android:maxLines="2"
             android:ellipsize="end"
             android:lineSpacingExtra="1dp"
@@ -46,9 +50,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textSize="18sp"
-            android:textColor="@color/miuix_white"
-            android:fontFamily="sans-serif-light"
+            android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+            android:textColor="?attr/colorOnSurface"
             android:maxLines="1"
             android:ellipsize="end"
             tools:text="1小时23分钟" />
@@ -57,9 +60,9 @@
             android:id="@+id/tvShareOverride"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="11sp"
-            android:textColor="@color/hyperos_warning_text"
+            android:layout_marginTop="4dp"
+            android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+            android:textColor="?attr/colorTertiary"
             android:maxLines="1"
             android:ellipsize="end"
             android:visibility="gone"
@@ -68,17 +71,20 @@
 
     </LinearLayout>
 
-    <!-- 状态角标：已限制 / 已排除 -->
+    <!-- 状态角标：已限制 / 已排除，底色由代码按状态设置 -->
     <TextView
         android:id="@+id/tvTileBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_margin="10dp"
-        android:textSize="11sp"
-        android:textColor="@color/miuix_white"
+        android:background="@drawable/bg_pill"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="3dp"
+        android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
+        android:textColor="?attr/colorOnErrorContainer"
         android:visibility="gone"
         tools:text="已限制"
         tools:visibility="visible" />
 
-</com.example.digitalwellbeing.ui.SquareFrameLayout>
+</com.example.digitalwellbeing.ui.SquareCardView>

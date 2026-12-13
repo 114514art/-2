@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    监控方界面 —— Win10 磁贴风格。
-    顶部标题栏固定，下面整体可滚动：连接面板 → 总时长宽磁贴 → 限制配置面板 → 应用磁贴网格。
+    监控方界面：顶部标题栏固定，下面整体可滚动。
+    连接面板 → 对方总时长主卡片 → 限制配置面板 → 应用卡片网格。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -10,45 +10,34 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- 标题栏 -->
+    <!-- 顶部栏 -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="64dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="16dp">
-
-        <View
-            android:layout_width="3dp"
-            android:layout_height="20dp"
-            android:layout_marginEnd="10dp"
-            android:background="@color/purple_500" />
+        android:paddingHorizontal="@dimen/space_l">
 
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="监控方 · 查看对方手机"
-            android:textSize="20sp"
-            android:textColor="@color/miuix_white"
-            android:fontFamily="sans-serif-light"
-            android:letterSpacing="0.02"
+            android:text="监控方"
+            android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall"
+            android:textColor="?attr/colorOnSurface"
             android:maxLines="1"
             android:ellipsize="end" />
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSwitchRole"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="切换身份"
-            android:textSize="12sp"
-            android:textColor="@color/miuix_text_secondary"
-            android:background="@drawable/bg_chip_win10"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="6dp"
-            android:clickable="true"
-            android:focusable="true" />
+            android:textSize="13sp"
+            app:icon="@drawable/ic_swap_role"
+            app:iconSize="18dp" />
 
     </LinearLayout>
 
@@ -63,113 +52,131 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="12dp"
-            android:paddingBottom="20dp">
+            android:paddingHorizontal="@dimen/space_l"
+            android:paddingBottom="@dimen/space_xl">
 
             <!-- 连接面板 -->
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.DW.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_l">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginEnd="@dimen/space_s"
+                            android:src="@drawable/ic_link"
+                            android:importantForAccessibility="no"
+                            app:tint="?attr/colorPrimary" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="连接对方手机"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:layout_marginBottom="@dimen/space_l"
+                        android:text="输入对方 App 卡片下方显示的地址（局域网用局域网地址，公网用公网 IP:映射端口）"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:lineSpacingExtra="2dp" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.DW.TextInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="地址，例如 192.168.1.5:8848">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etIpAddress"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text"
+                            android:autofillHints="" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.DW.TextInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_m"
+                        android:hint="对方设置的访问密码"
+                        app:endIconMode="password_toggle">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etAccessPassword"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textPassword"
+                            android:autofillHints="" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnFetch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_l"
+                        android:text="连接查询" />
+
+                    <TextView
+                        android:id="@+id/tvStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                        android:textColor="?attr/colorError"
+                        android:lineSpacingExtra="2dp" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 主视觉：对方今日总时长 -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tileTotal"
+                style="@style/Widget.DW.Card.Hero"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="4dp"
-                android:layout_marginTop="4dp"
-                android:orientation="vertical"
-                android:background="@drawable/bg_panel_win10"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="连接对方手机"
-                    android:textSize="13sp"
-                    android:textColor="@color/miuix_white"
-                    android:letterSpacing="0.06"
-                    android:layout_marginBottom="4dp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="输入对方 App 磁贴下方显示的地址（局域网用局域网地址，公网用公网 IP:映射端口）"
-                    android:textSize="11sp"
-                    android:textColor="@color/miuix_text_tertiary"
-                    android:lineSpacingExtra="2dp"
-                    android:layout_marginBottom="10dp" />
-
-                <EditText
-                    android:id="@+id/etIpAddress"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_input_win10"
-                    android:hint="例如 192.168.1.5:8848"
-                    android:textSize="14sp"
-                    android:textColor="@color/miuix_white"
-                    android:textColorHint="@color/miuix_text_tertiary"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="10dp"
-                    android:inputType="text"
-                    android:autofillHints=""
-                    android:layout_marginBottom="8dp" />
-
-                <EditText
-                    android:id="@+id/etAccessPassword"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_input_win10"
-                    android:hint="对方设置的访问密码"
-                    android:textSize="14sp"
-                    android:textColor="@color/miuix_white"
-                    android:textColorHint="@color/miuix_text_tertiary"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="10dp"
-                    android:inputType="textPassword"
-                    android:autofillHints=""
-                    android:layout_marginBottom="10dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFetch"
-                    style="@style/Widget.Win10.Button.Primary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="连接查询" />
-
-                <TextView
-                    android:id="@+id/tvStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="12sp"
-                    android:textColor="@color/block_active"
-                    android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="2dp" />
-
-            </LinearLayout>
-
-            <!-- 对方今日总时长：宽磁贴 -->
-            <FrameLayout
-                android:id="@+id/tileTotal"
-                android:layout_width="match_parent"
-                android:layout_height="112dp"
-                android:layout_marginHorizontal="4dp"
-                android:layout_marginTop="8dp">
+                android:layout_marginTop="@dimen/space_m">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="@dimen/space_xl">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="对方今日总使用时长"
-                        android:textAppearance="@style/TextAppearance.Win10.TileCaption" />
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
+                        android:textColor="?attr/colorOnPrimaryContainer" />
 
                     <TextView
                         android:id="@+id/tvTotalUsage"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
                         android:text="—"
-                        android:textSize="32sp"
-                        android:textColor="@color/miuix_white"
-                        android:fontFamily="sans-serif-light"
+                        android:textAppearance="@style/TextAppearance.Material3.DisplaySmall"
+                        android:textColor="?attr/colorOnPrimaryContainer"
                         android:maxLines="1"
                         android:ellipsize="end"
                         tools:text="2小时13分钟" />
@@ -178,8 +185,10 @@
                         android:id="@+id/tvPrivacyExcludedNotice"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textSize="11sp"
-                        android:textColor="#FFFFE0"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                        android:textColor="?attr/colorOnPrimaryContainer"
+                        android:alpha="0.8"
                         android:visibility="gone"
                         tools:text="对方设置了隐私排除，今天有 2 个应用不可查看"
                         tools:visibility="visible" />
@@ -187,110 +196,128 @@
                 </LinearLayout>
 
                 <ImageView
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
                     android:layout_gravity="end|center_vertical"
-                    android:layout_marginEnd="12dp"
-                    android:alpha="0.18"
+                    android:layout_marginEnd="@dimen/space_l"
+                    android:alpha="0.2"
                     android:src="@drawable/ic_clock"
                     android:importantForAccessibility="no"
-                    app:tint="@color/miuix_white" />
+                    app:tint="?attr/colorOnPrimaryContainer" />
 
-            </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- 应用限制设置 -->
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.DW.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="4dp"
-                android:layout_marginTop="8dp"
-                android:orientation="vertical"
-                android:background="@drawable/bg_panel_win10"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="应用限制"
-                    android:textSize="13sp"
-                    android:textColor="@color/miuix_white"
-                    android:letterSpacing="0.06" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="点应用磁贴可限制/取消限制；需对方开启无障碍权限，且仅在共享开启期间生效"
-                    android:textSize="11sp"
-                    android:textColor="@color/miuix_text_tertiary"
-                    android:lineSpacingExtra="2dp"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginBottom="10dp" />
+                android:layout_marginTop="@dimen/space_m">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_l">
 
-                    <EditText
-                        android:id="@+id/etDailyLimitMinutes"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_input_win10"
-                        android:hint="每日总时长上限（分钟）"
-                        android:textSize="14sp"
-                        android:textColor="@color/miuix_white"
-                        android:textColorHint="@color/miuix_text_tertiary"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="10dp"
-                        android:inputType="number"
-                        android:autofillHints=""
-                        android:layout_marginEnd="8dp" />
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSendBlockConfig"
-                        style="@style/Widget.Win10.Button.Secondary"
-                        android:layout_width="wrap_content"
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginEnd="@dimen/space_s"
+                            android:src="@drawable/ic_tune"
+                            android:importantForAccessibility="no"
+                            app:tint="?attr/colorPrimary" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="应用限制"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="更新" />
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:layout_marginBottom="@dimen/space_l"
+                        android:text="点应用卡片可限制/取消限制；需对方开启无障碍权限，且仅在共享开启期间生效"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:lineSpacingExtra="2dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.DW.TextInputLayout"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="@dimen/space_s"
+                            android:hint="每日总时长上限（分钟）">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etDailyLimitMinutes"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="number"
+                                android:autofillHints="" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSendBlockConfig"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="更新" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvBlockConfigStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:lineSpacingExtra="2dp" />
 
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:id="@+id/tvBlockConfigStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="12sp"
-                    android:textColor="@color/miuix_text_secondary"
-                    android:paddingTop="8dp"
-                    android:lineSpacingExtra="2dp" />
-
-            </LinearLayout>
-
-            <!-- 应用磁贴分组标题 -->
+            <!-- 应用分组标题 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="4dp"
-                android:layout_marginTop="14dp"
-                android:layout_marginBottom="2dp"
+                android:layout_marginTop="@dimen/space_xl"
+                android:layout_marginBottom="@dimen/space_xs"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
                 <ImageView
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="@dimen/space_s"
                     android:src="@drawable/ic_apps"
                     android:importantForAccessibility="no"
-                    app:tint="@color/miuix_text_secondary" />
+                    app:tint="?attr/colorOnSurfaceVariant" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="应用"
-                    android:textAppearance="@style/TextAppearance.Win10.SectionHeader" />
+                    android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                    android:textColor="?attr/colorOnSurface" />
 
             </LinearLayout>
 

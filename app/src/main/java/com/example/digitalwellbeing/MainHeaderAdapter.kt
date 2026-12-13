@@ -1,24 +1,22 @@
 package com.example.digitalwellbeing
 
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.example.digitalwellbeing.databinding.ItemMainHeaderBinding
-import com.example.digitalwellbeing.ui.Win10Tiles
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.R as MaterialR
+import com.example.digitalwellbeing.ui.Tiles
 
 /**
- * 磁贴区头部（今日总时长宽磁贴 + 四个快捷小磁贴 + 状态行 + 分组标题）。
+ * 头部（今日总时长主卡片 + 四个快捷入口 + 状态信息卡 + 分组标题）。
  *
- * 做成 RecyclerView 的一项（跨两列），好处是整个磁贴区可以一起滚动，
- * 不会像原来那样把管理面板钉在屏幕底部占掉一半空间。
- *
- * 状态通过 [State] 一次性提交，界面只负责渲染，避免 Activity 里到处直接改 View。
+ * 做成 RecyclerView 的一项（跨两列），整个卡片区可以一起滚动。
+ * 状态通过 [State] 一次性提交，界面只负责渲染。
  */
 class MainHeaderAdapter(
     private val onTotalClick: () -> Unit,
@@ -26,7 +24,7 @@ class MainHeaderAdapter(
     private val onTileClick: (Tile) -> Unit
 ) : RecyclerView.Adapter<MainHeaderAdapter.ViewHolder>() {
 
-    /** 四个快捷磁贴 */
+    /** 四个快捷入口 */
     enum class Tile { SHARE, PASSWORD, ACCESSIBILITY, BATTERY }
 
     data class State(
@@ -75,37 +73,30 @@ class MainHeaderAdapter(
     private fun render(b: ItemMainHeaderBinding) {
         val ctx = b.root.context
 
-        // 权限提示条
+        // 权限提示卡
         b.layoutPermissionHint.visibility =
             if (state.permissionGranted) View.GONE else View.VISIBLE
 
-        // 今日总时长：固定用 Win10 强调蓝，作为整页的主视觉
-        b.tileTotal.background =
-            Win10Tiles.filledTile(ctx, ContextCompat.getColor(ctx, R.color.purple_500))
         b.tvTotalUsage.text = state.totalText
 
         applyTile(
-            b.tileShare, b.ivShareTile, b.tvShareTile,
+            b.tileShare, b.badgeShare, b.ivShareTile, b.tvShareTile,
             active = state.shareOn,
-            colorRes = R.color.tile_blue,
             text = if (state.shareOn) "共享中" else "共享"
         )
         applyTile(
-            b.tilePassword, b.ivPasswordTile, b.tvPasswordTile,
+            b.tilePassword, b.badgePassword, b.ivPasswordTile, b.tvPasswordTile,
             active = state.passwordSet,
-            colorRes = R.color.tile_teal,
             text = if (state.passwordSet) "已设密码" else "设密码"
         )
         applyTile(
-            b.tileAccessibility, b.ivAccessibilityTile, b.tvAccessibilityTile,
+            b.tileAccessibility, b.badgeAccessibility, b.ivAccessibilityTile, b.tvAccessibilityTile,
             active = state.accessibilityOn,
-            colorRes = R.color.tile_green,
             text = if (state.accessibilityOn) "无障碍开" else "无障碍"
         )
         applyTile(
-            b.tileBattery, b.ivBatteryTile, b.tvBatteryTile,
+            b.tileBattery, b.badgeBattery, b.ivBatteryTile, b.tvBatteryTile,
             active = state.batteryOk,
-            colorRes = R.color.tile_orange,
             text = if (state.batteryOk) "已优化" else "电池"
         )
 
@@ -116,28 +107,33 @@ class MainHeaderAdapter(
     }
 
     /**
-     * 磁贴"点亮/熄灭"的统一处理：
-     * 激活 → 纯色底 + 白色图标文字（Win10 里"正在使用"的磁贴）
-     * 未激活 → 深灰底 + 细描边 + 灰色图标文字（Win10 里"关闭"的方块）
+     * 快捷入口"点亮/熄灭"的统一处理：
+     * 激活 → 主色容器卡片 + 主色图标徽标 + 主色容器上的文字
+     * 未激活 → 表面容器卡片 + 高一档表面徽标 + 次级文字
      */
     private fun applyTile(
-        container: View,
+        container: MaterialCardView,
+        badge: MaterialCardView,
         icon: ImageView,
         label: TextView,
         active: Boolean,
-        colorRes: Int,
         text: String
     ) {
         val ctx = container.context
         if (active) {
-            container.background = Win10Tiles.filledTile(ctx, ContextCompat.getColor(ctx, colorRes))
-            icon.imageTintList = ColorStateList.valueOf(Color.WHITE)
-            label.setTextColor(Color.WHITE)
+            container.setCardBackgroundColor(Tiles.themeColor(ctx, MaterialR.attr.colorPrimaryContainer))
+            badge.setCardBackgroundColor(Tiles.themeColor(ctx, MaterialR.attr.colorPrimary))
+            icon.imageTintList =
+                ColorStateList.valueOf(Tiles.themeColor(ctx, MaterialR.attr.colorOnPrimary))
+            label.setTextColor(Tiles.themeColor(ctx, MaterialR.attr.colorOnPrimaryContainer))
         } else {
-            container.background = Win10Tiles.outlineTile(ctx)
-            val dim = ContextCompat.getColor(ctx, R.color.miuix_text_secondary)
-            icon.imageTintList = ColorStateList.valueOf(dim)
-            label.setTextColor(dim)
+            container.setCardBackgroundColor(Tiles.themeColor(ctx, MaterialR.attr.colorSurfaceContainer))
+            badge.setCardBackgroundColor(
+                Tiles.themeColor(ctx, MaterialR.attr.colorSurfaceContainerHighest)
+            )
+            icon.imageTintList =
+                ColorStateList.valueOf(Tiles.themeColor(ctx, MaterialR.attr.colorOnSurfaceVariant))
+            label.setTextColor(Tiles.themeColor(ctx, MaterialR.attr.colorOnSurfaceVariant))
         }
         label.text = text
     }

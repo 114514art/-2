@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ 主题化图标用的单色层：系统会按壁纸色重新着色 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,21h14a8,8 0 0,1 8,8v14a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-14a8,8 0 0,1 8,-8z" />
+    <path
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M65,21h14a8,8 0 0,1 8,8v14a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-14a8,8 0 0,1 8,-8z" />
+    <path
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M29,57h14a8,8 0 0,1 8,8v14a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-14a8,8 0 0,1 8,-8z" />
+    <path
+        android:fillColor="#80FFFFFF"
+        android:pathData="M65,57h14a8,8 0 0,1 8,8v14a8,8 0 0,1 -8,8h-14a8,8 0 0,1 -8,-8v-14a8,8 0 0,1 8,-8z" />
+</vector>

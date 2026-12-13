@@ -1,8 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Win10 磁贴布局尺寸 -->
+    <!-- 间距体系：4 / 8 / 12 / 16 / 24 -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_s">8dp</dimen>
+    <dimen name="space_m">12dp</dimen>
+    <dimen name="space_l">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+
+    <!-- 圆角体系：小控件 12 / 卡片 20 / 大卡片 28 -->
+    <dimen name="radius_s">12dp</dimen>
+    <dimen name="radius_m">20dp</dimen>
+    <dimen name="radius_l">28dp</dimen>
+
+    <!-- 应用卡片网格间距（RecyclerView 左右内边距 12dp，叠加后页边距 16dp） -->
     <dimen name="tile_gap">4dp</dimen>
-    <dimen name="tile_height_small">76dp</dimen>
-    <dimen name="tile_height_wide">128dp</dimen>
-    <dimen name="tile_stroke">1dp</dimen>
+
+    <!-- 快捷入口卡片高度与图标徽标尺寸 -->
+    <dimen name="quick_tile_height">92dp</dimen>
+    <dimen name="icon_badge">40dp</dimen>
+    <dimen name="icon_badge_large">56dp</dimen>
 </resources>

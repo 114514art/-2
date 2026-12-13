@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material You 深色配色，与 values/colors.xml 一一对应 -->
+<resources>
+
+    <color name="md_primary">#4FD8EB</color>
+    <color name="md_on_primary">#00363D</color>
+    <color name="md_primary_container">#004F58</color>
+    <color name="md_on_primary_container">#97F0FF</color>
+
+    <color name="md_secondary">#B1CBD0</color>
+    <color name="md_on_secondary">#1C3438</color>
+    <color name="md_secondary_container">#334B4F</color>
+    <color name="md_on_secondary_container">#CDE7EA</color>
+
+    <color name="md_tertiary">#BAC3EA</color>
+    <color name="md_on_tertiary">#23304D</color>
+    <color name="md_tertiary_container">#3A4664</color>
+    <color name="md_on_tertiary_container">#D9E2FF</color>
+
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+    <color name="md_error_container">#93000A</color>
+    <color name="md_on_error_container">#FFDAD6</color>
+
+    <color name="md_background">#191C1D</color>
+    <color name="md_on_background">#E1E3E3</color>
+    <color name="md_surface">#191C1D</color>
+    <color name="md_on_surface">#E1E3E3</color>
+    <color name="md_surface_variant">#3F484A</color>
+    <color name="md_on_surface_variant">#BFC8CA</color>
+
+    <color name="md_surface_container_lowest">#0E1112</color>
+    <color name="md_surface_container_low">#191C1D</color>
+    <color name="md_surface_container">#1D2021</color>
+    <color name="md_surface_container_high">#272B2C</color>
+    <color name="md_surface_container_highest">#323536</color>
+
+    <color name="md_outline">#899294</color>
+    <color name="md_outline_variant">#3F484A</color>
+    <color name="md_inverse_surface">#E1E3E3</color>
+    <color name="md_inverse_on_surface">#2E3132</color>
+
+</resources>
