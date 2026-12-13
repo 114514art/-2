@@ -7,7 +7,7 @@ import android.util.Base64
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.digitalwellbeing.data.ViewerConnectionStore
 import com.example.digitalwellbeing.databinding.ActivityViewerBinding
 import com.example.digitalwellbeing.network.UsageHttpServer
@@ -46,7 +46,7 @@ class ViewerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         adapter = AppUsageAdapter { item -> onToggleBlockClicked(item.packageName) }
-        binding.recyclerView.layoutManager = GridLayoutManager(this, 2)
+        binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
         // 与受控方页面一致：关掉条目动画，避免刷新时新旧卡片短暂重叠
         binding.recyclerView.itemAnimator = null

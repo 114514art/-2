@@ -17,7 +17,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity() {
         renderHeader()
     }
 
-    /** 两列磁贴网格：头部占满两列，应用磁贴各占一列 */
+    /** 单列列表：头部在上，下面每个应用一行细长卡片 */
     private fun setupTileGrid() {
         adapter = AppUsageAdapter()
         headerAdapter = MainHeaderAdapter(
@@ -93,13 +93,7 @@ class MainActivity : AppCompatActivity() {
             onTileClick = { tile -> onTileClicked(tile) }
         )
 
-        val layoutManager = GridLayoutManager(this, 2).apply {
-            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                override fun getSpanSize(position: Int): Int =
-                    if (position < headerAdapter.itemCount) 2 else 1
-            }
-        }
-        binding.recyclerView.layoutManager = layoutManager
+        binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = ConcatAdapter(headerAdapter, adapter)
         // 头部高度会随权限提示/状态变化而变，关掉条目动画，避免新旧两份头部同时存在时
         // 叠在应用卡片上（表现为"上方菜单压住下方应用"）
