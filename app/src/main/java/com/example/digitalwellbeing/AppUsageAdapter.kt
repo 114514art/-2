@@ -47,8 +47,10 @@ class AppUsageAdapter(
         val b = holder.binding
         val context = b.root.context
 
-        // 卡片底色：同一个包名永远同一个色调容器
-        b.root.setCardBackgroundColor(Tiles.containerFor(context, item.packageName))
+        // 卡片底色：所有应用统一使用主题表面容器色
+        b.root.setCardBackgroundColor(
+            Tiles.themeColor(context, MaterialR.attr.colorSurfaceContainer)
+        )
 
         b.tvAppLabel.text = item.appLabel
         b.tvUsageTime.text = Tiles.formatDuration(item.usageMillis)
